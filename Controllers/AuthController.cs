@@ -2,14 +2,12 @@ using AspNetDemoPortalAPI.Data;
 using AspNetDemoPortalAPI.Dto;
 using AspNetDemoPortalAPI.Extensions;
 using AspNetDemoPortalAPI.Models;
+using AspNetDemoPortalAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 
 namespace AspNetDemoPortalAPI.Controllers
 {
@@ -17,14 +15,16 @@ namespace AspNetDemoPortalAPI.Controllers
     [Route("auth")]
     public class AuthController : ControllerBase
     {
+        private const string EmailTakenMessage = "Email is already registered.";
+
         private readonly DemoPortalContext _context;
-        private readonly IConfiguration _config;
+        private readonly ITokenService _tokenService;
         private readonly ILogger<AuthController> _logger;
 
-        public AuthController(DemoPortalContext context, IConfiguration config, ILogger<AuthController> logger)
+        public AuthController(DemoPortalContext context, ITokenService tokenService, ILogger<AuthController> logger)
         {
             _context = context;
-            _config = config;
+            _tokenService = tokenService;
             _logger = logger;
         }
 
@@ -33,7 +33,7 @@ namespace AspNetDemoPortalAPI.Controllers
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
-                return BadRequest(new { message = "Email is already registered." });
+                return EmailTaken();
 
             var user = new User
             {
@@ -51,18 +51,11 @@ namespace AspNetDemoPortalAPI.Controllers
             catch (DbUpdateException)
             {
                 // Two registrations with the same email at the same moment: the unique index rejects the second
-                return BadRequest(new { message = "Email is already registered." });
+                return EmailTaken();
             }
 
-            var token = GenerateJwtToken(user);
-
-            return Ok(new
-            {
-                token,
-                username = user.Username
-            });
+            return Ok(new { token = _tokenService.CreateToken(user), username = user.Username });
         }
-
 
         [HttpPost("login")]
         [EnableRateLimiting(RateLimitPolicies.Auth)]
@@ -70,12 +63,10 @@ namespace AspNetDemoPortalAPI.Controllers
         {
             var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-                return Unauthorized("Invalid credentials.");
+                return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid credentials.");
 
-            var token = GenerateJwtToken(user);
-            return Ok(new { token, username = user.Username });
+            return Ok(new { token = _tokenService.CreateToken(user), username = user.Username });
         }
-
 
         [HttpGet("profile")]
         [Authorize]
@@ -86,37 +77,19 @@ namespace AspNetDemoPortalAPI.Controllers
 
             if (string.IsNullOrWhiteSpace(username))
             {
-                _logger.LogWarning("⚠️ User.Identity.Name is missing or empty for authenticated request.");
-                return BadRequest(new { error = "Username is missing from the authentication context." });
+                _logger.LogWarning("User.Identity.Name is missing or empty for an authenticated request.");
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Username is missing from the authentication context.");
             }
 
             _logger.LogInformation("[PROFILE ACCESS] User '{Username}' accessed their profile", username);
-
             return Ok(new { username, email });
         }
 
-        private string GenerateJwtToken(User user)
+        /// <summary>Same 400 validation-problem shape as the [Required]/[EmailAddress] errors, on the Email field.</summary>
+        private IActionResult EmailTaken()
         {
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role ?? "User"),
-                new Claim(ClaimsPrincipalExtensions.UserIdClaim, user.Id.ToString())
-            };
-
-            // Program.cs checks at startup that these settings exist
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]!));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                issuer: _config["Jwt:Issuer"],
-                audience: _config["Jwt:Audience"],
-                claims: claims,
-                expires: DateTime.UtcNow.AddHours(24),
-                signingCredentials: creds);
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            ModelState.AddModelError(nameof(RegisterDto.Email), EmailTakenMessage);
+            return ValidationProblem(ModelState);
         }
     }
 }

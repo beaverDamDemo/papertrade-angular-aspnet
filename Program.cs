@@ -1,10 +1,11 @@
 ﻿using AspNetDemoPortalAPI.Data;
 using AspNetDemoPortalAPI.Extensions;
 using AspNetDemoPortalAPI.MySockets;
+using AspNetDemoPortalAPI.Options;
+using AspNetDemoPortalAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
+using Microsoft.Extensions.Options;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,24 +14,12 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.SetMinimumLevel(LogLevel.Information);
 
-// ---------- JWT secret: fail fast with a clear message ----------
-var jwtSecret = builder.Configuration["Jwt:SecretKey"];
-if (string.IsNullOrWhiteSpace(jwtSecret))
-{
-    throw new InvalidOperationException(
-        "Jwt:SecretKey is not configured. Set it in appsettings.{Environment}.json, user-secrets, " +
-        "or the Jwt__SecretKey environment variable (see appsettings.ExampleDevelopment.json).");
-}
-if (Encoding.UTF8.GetByteCount(jwtSecret) < 32)
-{
-    throw new InvalidOperationException("Jwt:SecretKey must be at least 32 bytes long for HMAC-SHA256.");
-}
-var jwtIssuer = builder.Configuration["Jwt:Issuer"];
-var jwtAudience = builder.Configuration["Jwt:Audience"];
-if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudience))
-{
-    throw new InvalidOperationException("Jwt:Issuer and Jwt:Audience must be configured (see appsettings.json).");
-}
+// ---------- JWT settings: validated when the app starts, with a clear message if something is missing ----------
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<ITokenService, TokenService>();
 
 // ---------- Database ----------
 bool useInMemory = builder.Configuration.GetValue<bool>("UseInMemory");
@@ -68,6 +57,9 @@ Console.ResetColor();
 
 // ---------- Services ----------
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<DemoPortalContext>("database");
 
 // CORS: only origins listed in Cors:AllowedOrigins may call the API from a browser.
 // In Development, an empty list falls back to allowing any origin so local frontends just work.
@@ -124,18 +116,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             }
         };
-
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwtIssuer,
-            ValidateAudience = true,
-            ValidAudience = jwtAudience,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
-        };
     });
+// Token validation uses the same JwtSettings that TokenService signs with
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtSettings>>((options, jwt) =>
+        options.TokenValidationParameters = JwtBearerSetup.CreateValidationParameters(jwt.Value));
 builder.Services.AddSingleton<PilotTowerWebSocketHandler>();
 
 // ---------- Pipeline ----------
@@ -159,8 +144,12 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    // Unhandled exceptions become a ProblemDetails 500 without leaking stack traces
+    app.UseExceptionHandler();
     app.UseHsts();
 }
+// Empty error responses (401, 403, 404, ...) get a ProblemDetails body
+app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 app.UseWebSockets();
@@ -170,7 +159,7 @@ app.Map("/pilot-tower/pilot-tower-messages", async context =>
     {
         var handler = context.RequestServices.GetRequiredService<PilotTowerWebSocketHandler>();
         var socket = await context.WebSockets.AcceptWebSocketAsync();
-        await handler.HandleAsync(socket);
+        await handler.HandleAsync(socket, context.RequestAborted);
     }
     else
     {
@@ -182,6 +171,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health");
 app.Run();
 
 static ILogger GetJwtLogger(HttpContext httpContext) =>

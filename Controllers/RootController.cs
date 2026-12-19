@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace AspNetDemoPortalAPI.Controllers
 {
@@ -8,11 +8,6 @@ namespace AspNetDemoPortalAPI.Controllers
     {
         [HttpGet]
         public string Get() => "API is running.";
-
-        [HttpGet("health")]
-        public string healthCheck()
-        {
-            return "✅ Server is healthy";
-        }
+        // GET /health is served by the health checks in Program.cs (includes a database check)
     }
 }

@@ -1,5 +1,5 @@
-﻿using System.Net.WebSockets;
-using System.Text;
+using System.Net.WebSockets;
+using System.Text.Json;
 
 namespace AspNetDemoPortalAPI.MySockets;
 
@@ -27,24 +27,68 @@ public class PilotTowerWebSocketHandler
 
     private static readonly string[] statusOptions = new[] { "OK", "INFO", "WARNING", "UPDATE" };
 
-    public async Task HandleAsync(WebSocket socket)
+    private static readonly TimeSpan SendInterval = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Sends a random tower message every few seconds until the client closes the socket
+    /// or the request is aborted (client disconnect, server shutdown).
+    /// </summary>
+    public async Task HandleAsync(WebSocket socket, CancellationToken requestAborted)
     {
-        var rand = new Random();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(requestAborted);
+        var receiveLoop = ReceiveUntilCloseAsync(socket, cts);
 
-        while (socket.State == WebSocketState.Open)
+        try
         {
-            var messagePayload = new
+            while (socket.State == WebSocketState.Open && !cts.IsCancellationRequested)
             {
-                message = sampleMessages[rand.Next(sampleMessages.Length)],
-                status = statusOptions[rand.Next(statusOptions.Length)],
-                timestamp = DateTime.UtcNow.ToString("o")
-            };
+                var messagePayload = new
+                {
+                    message = sampleMessages[Random.Shared.Next(sampleMessages.Length)],
+                    status = statusOptions[Random.Shared.Next(statusOptions.Length)],
+                    timestamp = DateTime.UtcNow.ToString("o")
+                };
 
-            var json = System.Text.Json.JsonSerializer.Serialize(messagePayload);
-            var bytes = Encoding.UTF8.GetBytes(json);
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(messagePayload);
+                await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cts.Token);
+                await Task.Delay(SendInterval, cts.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // client went away or the server is shutting down
+        }
+        catch (WebSocketException)
+        {
+            // connection dropped without a close handshake
+        }
 
-            await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
-            await Task.Delay(3000);
+        cts.Cancel();
+        await receiveLoop;
+    }
+
+    /// <summary>Reads (and ignores) client messages so a close request from the client is answered.</summary>
+    private static async Task ReceiveUntilCloseAsync(WebSocket socket, CancellationTokenSource cts)
+    {
+        var buffer = new byte[1024];
+        try
+        {
+            while (socket.State == WebSocketState.Open)
+            {
+                var result = await socket.ReceiveAsync(buffer, cts.Token);
+                if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None);
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (WebSocketException) { }
+        finally
+        {
+            // stop the send loop
+            cts.Cancel();
         }
     }
 }

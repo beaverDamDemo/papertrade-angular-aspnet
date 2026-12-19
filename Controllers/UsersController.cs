@@ -36,13 +36,16 @@ namespace AspNetDemoPortalAPI.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            var user = await _context.Users.FindAsync(id);
+            // Load the user's todos too, so they are deleted with it on every database provider
+            var user = await _context.Users
+                .Include(u => u.Todos)
+                .SingleOrDefaultAsync(u => u.Id == id);
             if (user == null)
-                return NotFound("User not found.");
+                return Problem(statusCode: StatusCodes.Status404NotFound, title: "User not found.");
 
             _context.Users.Remove(user);
             await _context.SaveChangesAsync();
-            return Ok("User deleted.");
+            return NoContent();
         }
     }
 }
