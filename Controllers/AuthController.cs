@@ -68,9 +68,6 @@ namespace AspNetDemoPortalAPI.Controllers
         [Authorize]
         public IActionResult GetProfile()
         {
-            var authHeader = Request.Headers["Authorization"].FirstOrDefault();
-            Console.WriteLine($"🔐 Incoming Authorization header: {authHeader}");
-
             var username = User.Identity?.Name;
             var email = User.FindFirst(ClaimTypes.Email)?.Value;
             _logger.LogInformation("Fetching profile for user: {Username}", username);
@@ -117,9 +114,7 @@ namespace AspNetDemoPortalAPI.Controllers
         [HttpGet("debug-auth")]
         public IActionResult DebugAuth()
         {
-            var authHeader = Request.Headers["Authorization"].FirstOrDefault();
-            Console.WriteLine($"🧪 DebugAuth header: {authHeader}");
-            return Ok("Header logged.");
+            return Ok("Authorization header is not logged.");
         }
 
     }

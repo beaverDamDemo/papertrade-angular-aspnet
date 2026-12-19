@@ -1,10 +1,12 @@
 ﻿using AspNetDemoPortalAPI.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AspNetDemoPortalAPI.Controllers
 {
     [ApiController]
     [Route("users")]
+    [Authorize(Roles = "Admin")]
     public class UsersController : ControllerBase
     {
         private readonly DemoPortalContext _context;
@@ -17,7 +19,16 @@ namespace AspNetDemoPortalAPI.Controllers
         [HttpGet]
         public IActionResult GetAllUsers()
         {
-            var users = _context.Users.ToList();
+            var users = _context.Users
+                .Select(user => new
+                {
+                    user.Id,
+                    user.Email,
+                    user.Username,
+                    user.Role,
+                    user.CreatedAt
+                })
+                .ToList();
             return Ok(users);
         }
 

@@ -47,7 +47,6 @@ Console.ResetColor();
 System.Diagnostics.Debug.WriteLine("🌿 Environment: Development");
 var loggerFactory = builder.Services.BuildServiceProvider().GetRequiredService<ILoggerFactory>();
 var jwtLogger = loggerFactory.CreateLogger("JwtBearer");
-Microsoft.IdentityModel.Logging.IdentityModelEventSource.ShowPII = true;
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
