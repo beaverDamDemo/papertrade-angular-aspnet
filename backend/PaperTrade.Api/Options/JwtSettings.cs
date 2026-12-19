@@ -8,7 +8,7 @@ namespace PaperTrade.Api.Options
     {
         public const string SectionName = "Jwt";
 
-        [Required(ErrorMessage = "Jwt:SecretKey is not configured. Set it in appsettings.{Environment}.json, user-secrets, or the Jwt__SecretKey environment variable.")]
+        [Required(ErrorMessage = "Jwt:SecretKey is not configured. Set it in appsettings.{{Environment}}.json, user-secrets, or the Jwt__SecretKey environment variable.")]
         public string SecretKey { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Jwt:Issuer is not configured.")]
