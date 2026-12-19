@@ -59,7 +59,7 @@ namespace AspNetDemoPortalAPI.Controllers
             var todo = new Todo
             {
                 Name = dto.Name,
-                Description = dto.Description,
+                Description = dto.Description ?? string.Empty,
                 Completed = false,
                 UserId = userId
             };

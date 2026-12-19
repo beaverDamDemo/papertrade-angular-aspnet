@@ -4,6 +4,7 @@ using AspNetDemoPortalAPI.Extensions;
 using AspNetDemoPortalAPI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -28,6 +29,7 @@ namespace AspNetDemoPortalAPI.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
@@ -42,7 +44,15 @@ namespace AspNetDemoPortalAPI.Controllers
             };
 
             _context.Users.Add(user);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Two registrations with the same email at the same moment: the unique index rejects the second
+                return BadRequest(new { message = "Email is already registered." });
+            }
 
             var token = GenerateJwtToken(user);
 
@@ -55,6 +65,7 @@ namespace AspNetDemoPortalAPI.Controllers
 
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Login(UserDto dto)
         {
             var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == dto.Email);
@@ -72,8 +83,6 @@ namespace AspNetDemoPortalAPI.Controllers
         {
             var username = User.Identity?.Name;
             var email = User.FindFirst(ClaimTypes.Email)?.Value;
-            _logger.LogInformation("Fetching profile for user: {Username}", username);
-            _logger.LogInformation("\u001B[34m[PROFILE ACCESS]\u001B[0m User {Username} accessed their profile at {Time}", username, DateTime.UtcNow);
 
             if (string.IsNullOrWhiteSpace(username))
             {
@@ -81,15 +90,9 @@ namespace AspNetDemoPortalAPI.Controllers
                 return BadRequest(new { error = "Username is missing from the authentication context." });
             }
 
-            _logger.LogInformation("\u001B[34m[PROFILE ACCESS]\u001B[0m User '{Username}' accessed their profile", username);
+            _logger.LogInformation("[PROFILE ACCESS] User '{Username}' accessed their profile", username);
 
-            var response = new Dictionary<string, string>
-            {
-                ["username"] = username,
-                ["email"] = email
-            };
-
-            return Ok(response);
+            return Ok(new { username, email });
         }
 
         private string GenerateJwtToken(User user)
@@ -102,10 +105,13 @@ namespace AspNetDemoPortalAPI.Controllers
                 new Claim(ClaimsPrincipalExtensions.UserIdClaim, user.Id.ToString())
             };
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]));
+            // Program.cs checks at startup that these settings exist
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]!));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
+                issuer: _config["Jwt:Issuer"],
+                audience: _config["Jwt:Audience"],
                 claims: claims,
                 expires: DateTime.UtcNow.AddHours(24),
                 signingCredentials: creds);

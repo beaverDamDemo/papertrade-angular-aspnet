@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace AspNetDemoPortalAPI.Dto
 {
@@ -6,9 +6,12 @@ namespace AspNetDemoPortalAPI.Dto
     {
         [Required(ErrorMessage = "Please enter your email.")]
         [EmailAddress(ErrorMessage = "That doesn't look like a valid email.")]
-        public String Email { get; set; }
+        [MaxLength(256)]
+        public string Email { get; set; } = string.Empty;
+
         [Required(ErrorMessage = "Password is required.")]
         [MinLength(6, ErrorMessage = "Password must be at least 6 characters.")]
-        public String Password { get; set; }
+        [MaxLength(256)]
+        public string Password { get; set; } = string.Empty;
     }
 }

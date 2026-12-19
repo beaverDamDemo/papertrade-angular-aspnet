@@ -1,4 +1,4 @@
-﻿using AspNetDemoPortalAPI.Models;
+using AspNetDemoPortalAPI.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace AspNetDemoPortalAPI.Data
@@ -8,7 +8,19 @@ namespace AspNetDemoPortalAPI.Data
         public DemoPortalContext(DbContextOptions<DemoPortalContext> options) : base(options)
         {
         }
-        public DbSet<AspNetDemoPortalAPI.Models.User> Users { get; set; }
+
+        public DbSet<User> Users { get; set; }
         public DbSet<Todo> Todos { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // One account per email. Enforced by PostgreSQL once a migration creates the index;
+            // the in-memory provider ignores it, so AuthController also checks before inserting.
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.Email)
+                .IsUnique();
+        }
     }
 }
