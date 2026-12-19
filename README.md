@@ -53,14 +53,23 @@ If your database already has the tables from before the migrations existed, see 
 
 ### InitialCreate on an existing database
 
-`InitialCreate` creates `AspNetUsers` and `Todos`. On a database that already has these tables it will fail
+`InitialCreate` creates `AspNetUsers` and `AspNetTodos` (all tables use the `AspNet` prefix). On a database that already has these tables it will fail
 with "relation already exists". In that case either:
 
 - start from an empty database, or
-- add the unique email index by hand (`CREATE UNIQUE INDEX "IX_AspNetUsers_Email" ON "AspNetUsers" ("Email");`),
-  make sure the `Todos.UserId` foreign key has `ON DELETE CASCADE`, and then mark the migration as applied:
-  `INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('<migration id>', '9.0.9');`
-  where `<migration id>` is the file name of the migration without `.cs` (for example `20261219191211_InitialCreate`).
+- bring the existing tables in line by hand and then mark the migration as applied:
+  1. If the todos table is still called `Todos`, rename it and its constraints:
+     ```sql
+     ALTER TABLE "Todos" RENAME TO "AspNetTodos";
+     ALTER TABLE "AspNetTodos" RENAME CONSTRAINT "PK_Todos" TO "PK_AspNetTodos";
+     ALTER TABLE "AspNetTodos" RENAME CONSTRAINT "FK_Todos_AspNetUsers_UserId" TO "FK_AspNetTodos_AspNetUsers_UserId";
+     ALTER INDEX "IX_Todos_UserId" RENAME TO "IX_AspNetTodos_UserId";
+     ```
+  2. Add the unique email index: `CREATE UNIQUE INDEX "IX_AspNetUsers_Email" ON "AspNetUsers" ("Email");`
+  3. Make sure the `AspNetTodos.UserId` foreign key has `ON DELETE CASCADE`.
+  4. Mark the migration as applied:
+     `INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('<migration id>', '9.0.9');`
+     where `<migration id>` is the file name of the migration without `.cs` (for example `20261219200552_InitialCreate`).
 
 ## Errors
 

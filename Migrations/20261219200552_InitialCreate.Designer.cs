@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AspNetDemoPortalAPI.Migrations
 {
     [DbContext(typeof(DemoPortalContext))]
-    [Migration("20261219191211_InitialCreate")]
+    [Migration("20261219200552_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -54,7 +54,7 @@ namespace AspNetDemoPortalAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Todos");
+                    b.ToTable("AspNetTodos");
                 });
 
             modelBuilder.Entity("AspNetDemoPortalAPI.Models.User", b =>

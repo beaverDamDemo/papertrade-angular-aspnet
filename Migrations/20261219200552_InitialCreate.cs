@@ -30,7 +30,7 @@ namespace AspNetDemoPortalAPI.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Todos",
+                name: "AspNetTodos",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
@@ -43,9 +43,9 @@ namespace AspNetDemoPortalAPI.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Todos", x => x.Id);
+                    table.PrimaryKey("PK_AspNetTodos", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Todos_AspNetUsers_UserId",
+                        name: "FK_AspNetTodos_AspNetUsers_UserId",
                         column: x => x.UserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
@@ -53,22 +53,22 @@ namespace AspNetDemoPortalAPI.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_AspNetTodos_UserId",
+                table: "AspNetTodos",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_AspNetUsers_Email",
                 table: "AspNetUsers",
                 column: "Email",
                 unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Todos_UserId",
-                table: "Todos",
-                column: "UserId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Todos");
+                name: "AspNetTodos");
 
             migrationBuilder.DropTable(
                 name: "AspNetUsers");

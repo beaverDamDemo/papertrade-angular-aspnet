@@ -1,5 +1,9 @@
-﻿namespace AspNetDemoPortalAPI.Models
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace AspNetDemoPortalAPI.Models
 {
+    // All tables use the AspNet prefix (see User -> AspNetUsers)
+    [Table("AspNetTodos")]
     public class Todo
     {
         public int Id { get; set; }

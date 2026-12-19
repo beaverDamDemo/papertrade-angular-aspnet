@@ -51,7 +51,7 @@ namespace AspNetDemoPortalAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Todos");
+                    b.ToTable("AspNetTodos");
                 });
 
             modelBuilder.Entity("AspNetDemoPortalAPI.Models.User", b =>
