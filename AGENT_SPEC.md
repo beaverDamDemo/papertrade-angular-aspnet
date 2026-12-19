@@ -1,0 +1,573 @@
+# PaperTrade: build spec for the autonomous agent
+
+This file is the single source of truth for building PaperTrade. It is written so an agent can work through
+every milestone **without asking the owner anything**. Read it fully before starting, follow the milestones in
+order, and keep the **Progress log** and **Decision log** at the bottom up to date as you go.
+
+---
+
+## 1. Product in one paragraph
+
+PaperTrade is a paper trading simulator for ETFs. A user registers, gets **$10,000 of virtual cash**, and can buy
+and sell US-listed ETFs at real historical weekly prices. Three features build on the same price data:
+
+1. **Live portfolio**: trade at the latest price in the database; see holdings, profit/loss and history.
+2. **Time machine**: start a separate portfolio at a past date (e.g. January 2008) and step the market forward
+   week by week, trading as you go, without being able to see the future.
+3. **Strategy simulator**: a stateless backtest comparing lump sum vs monthly investing, rebalancing schedules
+   and fees over a chosen period.
+
+It is for learning and demonstration only. No real money, no financial advice: say so in the UI footer.
+
+---
+
+## 2. Fixed decisions (do not revisit)
+
+| Topic | Decision |
+|---|---|
+| Backend | ASP.NET Core, .NET 9, EF Core 9, existing project `backend/PaperTrade.Api` |
+| Database | PostgreSQL in production (Npgsql, snake_case, tables prefixed `papertrade_`); EF in-memory provider in development (`UseInMemory: true`) |
+| Frontend | Angular 22 in `frontend/`, standalone components, signals, SCSS, no SSR |
+| UI library | Angular Material (already installed, azure/blue theme from `ng add`) |
+| Charts | Chart.js 4 through `ng2-charts` 11 |
+| API types | Generated from Swagger with `openapi-typescript` (`npm run api:generate`); never hand-write DTO interfaces that exist in the spec |
+| Auth | Existing JWT access token. Frontend stores it in **localStorage** (key `papertrade.token`). No refresh tokens |
+| Dev connectivity | Frontend calls `https://localhost:5001` directly; CORS allow-list contains `http://localhost:4200` |
+| Hosting | Backend on **runasp.net** (Windows/IIS), frontend on **Vercel**. Both are not provisioned yet: prepare config and docs, do not deploy |
+| Price data | Real weekly prices downloaded once from the Yahoo Finance chart API into CSV files committed to the repo, seeded into the DB at startup. The running app never depends on Yahoo, except the optional admin refresh |
+| Currency / money | USD. Starting cash $10,000. Flat fee per trade, configurable, default $1.00. Fractional shares allowed |
+| UI language | English only, no i18n setup |
+| Todo feature | Delete it completely (controller, model, DTOs, table, migration, tests, frontend references) |
+| `PilotTowerWebSocketHandler` | Leave it untouched; it is not part of this spec |
+| Git | Commit on `master` after every finished step; `git push origin master` after every finished milestone |
+
+---
+
+## 3. Working rules
+
+### 3.1 Autonomy
+
+- Do not ask the owner questions. When something is ambiguous, pick the simplest option that satisfies this spec,
+  write it in the **Decision log** (one line: what, why), and continue.
+- If something external blocks a step (network down, Yahoo blocks requests, Docker not running), write it under
+  **Blockers** in the Progress log, skip to the next step that does not depend on it, and come back later.
+- Never stop with work half done and uncommitted. If you must stop, commit what builds and passes, and write the
+  exact next action in the Progress log.
+
+### 3.2 Hard rules
+
+1. **Never invent price data.** Every price in the repo must come from the importer. If download fails, the
+   feature waits; no synthetic or "approximate" prices, not even in seed files. Tests may use small made-up
+   series **inside test code only**, clearly fake (e.g. symbol `TEST1`, prices 100, 110, 99).
+2. **No secrets in git.** `appsettings.Development.json` and `appsettings.Production.json` are gitignored and stay
+   that way. Example config files contain placeholders only.
+3. **Time machine never leaks the future.** Any endpoint scoped to a simulation must return only prices with
+   `date <= simulation.CurrentDate`. Test this explicitly.
+4. **Money uses `decimal`**, never `double`/`float`, in C# and is formatted with Angular's currency pipe in the UI.
+   Math in TypeScript is display-only; all money calculation happens on the backend.
+5. Do not change the database provider, the auth scheme or the table prefix.
+6. Stop every process you start (backend, `ng serve`, Docker containers) before finishing a step.
+7. Do not add new NuGet/npm dependencies beyond those named in this spec unless truly needed; log any you add in
+   the Decision log with the reason.
+
+### 3.3 Definition of done for every step
+
+Run all of these from the repo root; all must pass before committing:
+
+```
+dotnet build backend/PaperTrade.sln -warnaserror        # once warnings are clean (see M1)
+dotnet test backend/PaperTrade.sln
+cd frontend && npx ng build && npx ng test --watch=false
+```
+
+Plus, when the step touches the API surface: start the backend, run `npm run api:generate` in `frontend/`,
+commit the regenerated `schema.d.ts`, stop the backend. The frontend must compile against the regenerated types.
+
+### 3.4 Commits
+
+- One commit per finished step, imperative subject, e.g. `Add ETF price seeding from CSV`.
+- Body: 1–3 lines on what and why if not obvious. End every commit message with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- After the last step of a milestone: update the Progress log, commit, `git push origin master`.
+- Never force-push, never rewrite pushed history, never skip hooks.
+
+### 3.5 Running things locally (Windows, Git Bash)
+
+- Backend: `cd backend/PaperTrade.Api && ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile`
+  (the `--environment` flag of `dotnet run` does not take effect here; use the env var). Listens on
+  `http://localhost:5000` (redirects to HTTPS) and `https://localhost:5001`. Swagger at `/swagger`.
+  Wait for `https://localhost:5001/health` to answer 200 before using it.
+- Frontend: `cd frontend && npx ng serve` → `http://localhost:4200`.
+- PostgreSQL for migration checks: Docker is available.
+  `docker run --rm -d --name papertrade-pg -e POSTGRES_PASSWORD=dev -p 5433:5432 postgres:17`
+  then use `Host=localhost;Port=5433;Database=papertrade;Username=postgres;Password=dev`. Remove the container
+  afterwards (`docker stop papertrade-pg`).
+- `dotnet-ef` 9.0.8 is installed globally.
+
+---
+
+## 4. Current state (starting point)
+
+- `backend/PaperTrade.Api`: JWT auth (`/auth/register`, `/auth/login`, `/auth/profile`), admin-only `/users`,
+  roles, rate limiting on auth, ProblemDetails errors, health check at `/health`, Swagger in Development, admin
+  seeding from `SeedAdmin` config, one migration `InitialCreate`, leftover Todo feature.
+- `UseInMemory` switches between in-memory and PostgreSQL. Migrations currently require flipping it by hand in
+  `Program.cs` (fixed in M1).
+- No backend test project yet.
+- `frontend/`: fresh Angular 22 app with Material, toolbar shell, HttpClient, environments
+  (`environment.development.ts` → `https://localhost:5001`, `environment.ts` → `''`), generated
+  `src/app/core/api/schema.d.ts` and `api-types.ts` aliases, Vitest with 2 passing tests.
+- No CI.
+
+---
+
+## 5. Backend conventions
+
+- **Layout** (inside `PaperTrade.Api`): `Controllers/` thin, `Services/` business logic (interface + class),
+  `Models/` EF entities, `Dto/` request/response records, `Data/` DbContext, seeders, `Data/Seed/` CSV and JSON,
+  `Options/` typed settings validated on start.
+- Controllers: `[ApiController]`, explicit lowercase routes (`[Route("portfolio")]`), `[Authorize]` where needed,
+  return DTOs (never entities), async EF calls, `CancellationToken` passed through.
+- Errors: use `Problem(...)` / `ValidationProblem(...)` so every error is ProblemDetails. Business-rule failures
+  (insufficient cash, unknown symbol, simulation finished) are **400** validation problems with a field key when
+  one fits, otherwise a 400 problem with a clear `title`. Not found → 404. Another user's resource → 404 (do not
+  reveal existence).
+- Current user id: `User.GetUserId()` from `ClaimsPrincipalExtensions`.
+- DTOs: C# `record` types with DataAnnotations for validation. Responses use camelCase JSON (default).
+- Dates: price weeks are `DateOnly`; timestamps are `DateTime` UTC.
+- EF: configure each entity in `OnModelCreating` (or `IEntityTypeConfiguration` classes in `Data/Configurations/`),
+  table names `papertrade_<plural_snake>`, `decimal` precision set explicitly:
+  - money: `numeric(18,2)`; prices: `numeric(18,4)`; quantities: `numeric(18,6)`.
+- Rounding: cash and fees to 2 decimals with `MidpointRounding.AwayFromZero`; quantities to 6 decimals, rounded
+  **down** (`Math.Round(x, 6, MidpointRounding.ToZero)`) so a buy never costs more than the cash available.
+- Settings: add a `Trading` section bound to `TradingSettings` (`StartingCash` = 10000, `TradeFee` = 1.00,
+  `MaxSimulationsPerUser` = 5), validated on start like `JwtSettings`.
+- Swagger: make sure enums serialize as strings (`JsonStringEnumConverter`) so generated TS types are unions.
+- Keep `Program.cs` readable: move new registrations into extension methods in `Extensions/` if it grows.
+
+## 6. Frontend conventions
+
+- Folder layout under `src/app/`:
+  - `core/`: `api/` (generated schema + aliases + one service per backend area), `auth/` (auth service,
+    interceptor, guards), `errors/` (ProblemDetails handling), layout shell.
+  - `features/<name>/`: routed pages and their components, lazy-loaded via `loadComponent`/`loadChildren`.
+  - `shared/`: reusable components (money/percent display, P/L coloured value, chart wrappers, confirm dialog).
+- Standalone components only, `ChangeDetectionStrategy.OnPush`, `inject()` instead of constructor injection,
+  signals for state (`signal`, `computed`, `resource`/`httpResource` or RxJS + `toSignal`), built-in control flow
+  (`@if`, `@for`), typed reactive forms.
+- HTTP: services build URLs from `environment.apiUrl`. Response/request types come from `api-types.ts` aliases
+  over the generated `schema.d.ts`; add an alias there for every new DTO you use.
+- Styling: Material components and theme tokens; SCSS per component; no other CSS framework. Gains shown green,
+  losses red, with a +/− sign as well (do not rely on colour alone). Layout must work from 375px wide upwards.
+- Formatting: `currency:'USD'` for money, `percent:'1.2-2'` for returns, `number:'1.0-6'` for quantities,
+  `date:'mediumDate'` for weeks.
+- Charts: `ng2-charts` `BaseChartDirective` with `provideCharts(withDefaultRegisterables())` in `app.config.ts`.
+  Wrap line and doughnut charts in small shared components that take plain data inputs.
+- Tests: Vitest (already configured). Each service, the interceptor and each guard get unit tests with
+  `provideHttpClientTesting`. Each page gets at least a "renders with data" test.
+
+---
+
+## 7. Data model
+
+All tables get the `papertrade_` prefix.
+
+### Etf  (`papertrade_etfs`)
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| Symbol | string(10) | unique, upper case, e.g. `SPY` |
+| Name | string(200) | full fund name |
+| AssetClass | enum string | `Equity`, `Bond`, `Commodity`, `RealEstate` |
+| Region | string(50) | e.g. `US`, `Developed ex-US`, `Emerging`, `Global` |
+| FirstPriceDate | DateOnly | first week with a price (denormalized for quick filtering) |
+
+### EtfPrice  (`papertrade_etf_prices`)
+| Field | Type | Notes |
+|---|---|---|
+| EtfId | int | FK, part of composite PK |
+| Date | DateOnly | week start date from Yahoo (Monday), part of composite PK |
+| Close | decimal(18,4) | **adjusted close** (dividends reinvested), used for all valuations |
+
+Index on `Date`. Prices are weekly only.
+
+### Portfolio  (`papertrade_portfolios`)
+One entity for both the live portfolio and time-machine sessions.
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| UserId | int | FK → User, cascade delete |
+| Kind | enum string | `Live` or `TimeMachine` |
+| Name | string(100) | `"My portfolio"` for live; user-chosen for time machine |
+| Cash | decimal(18,2) | |
+| StartingCash | decimal(18,2) | copy of setting at creation |
+| StartDate | DateOnly? | time machine only: first simulated week |
+| CurrentDate | DateOnly? | time machine only: the "today" of the simulation |
+| CreatedAt | DateTime | UTC |
+| Version | Guid | concurrency token, set to a new Guid on every change (works on both providers) |
+
+Rule: each user has exactly one `Live` portfolio, created on registration (and lazily on first access for users
+that already exist, e.g. the seeded admin). Unique filtered index is not portable to in-memory, so enforce in
+the service.
+
+### Holding  (`papertrade_holdings`)
+| Field | Type | Notes |
+|---|---|---|
+| PortfolioId, EtfId | int | composite PK |
+| Quantity | decimal(18,6) | removed when it reaches 0 |
+| AverageCost | decimal(18,4) | average cost per share including buy fees |
+
+### Trade  (`papertrade_trades`)
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| PortfolioId | int | FK, cascade |
+| EtfId | int | FK |
+| Side | enum string | `Buy` / `Sell` |
+| Quantity | decimal(18,6) | |
+| Price | decimal(18,4) | price used |
+| Fee | decimal(18,2) | |
+| Total | decimal(18,2) | cash change magnitude: buy = qty×price+fee, sell = qty×price−fee |
+| RealizedPnl | decimal(18,2)? | sells only: (price − averageCost) × qty − fee |
+| PriceDate | DateOnly | the price week used |
+| ExecutedAt | DateTime | UTC wall-clock time |
+
+---
+
+## 8. Price data
+
+### 8.1 ETF universe (17 funds, all with weekly history before 2008)
+
+| Symbol | Name | AssetClass | Region |
+|---|---|---|---|
+| SPY | SPDR S&P 500 ETF Trust | Equity | US |
+| DIA | SPDR Dow Jones Industrial Average ETF Trust | Equity | US |
+| QQQ | Invesco QQQ Trust | Equity | US |
+| IWM | iShares Russell 2000 ETF | Equity | US |
+| VTI | Vanguard Total Stock Market ETF | Equity | US |
+| XLK | Technology Select Sector SPDR Fund | Equity | US |
+| XLF | Financial Select Sector SPDR Fund | Equity | US |
+| XLE | Energy Select Sector SPDR Fund | Equity | US |
+| EFA | iShares MSCI EAFE ETF | Equity | Developed ex-US |
+| EEM | iShares MSCI Emerging Markets ETF | Equity | Emerging |
+| VWO | Vanguard FTSE Emerging Markets ETF | Equity | Emerging |
+| AGG | iShares Core US Aggregate Bond ETF | Bond | US |
+| TLT | iShares 20+ Year Treasury Bond ETF | Bond | US |
+| LQD | iShares iBoxx $ Investment Grade Corporate Bond ETF | Bond | US |
+| SHY | iShares 1-3 Year Treasury Bond ETF | Bond | US |
+| GLD | SPDR Gold Shares | Commodity | Global |
+| VNQ | Vanguard Real Estate ETF | RealEstate | US |
+
+Use the `longName` from Yahoo's response if it differs slightly; log it.
+
+### 8.2 Importer: `backend/tools/PaperTrade.PriceImporter`
+
+A small .NET 9 console project, added to `PaperTrade.sln`, not referenced by the API.
+
+- Source (verified working on 2026-12-19; Stooq now blocks scripts with a JS challenge, do not use it):
+  `GET https://query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}?interval=1wk&period1=946684800&period2={now}&events=div,split`
+  with header `User-Agent: Mozilla/5.0`. 946684800 = 2000-01-01.
+- From `chart.result[0]` read `timestamp[]` and `indicators.adjclose[0].adjclose[]` (fall back to
+  `indicators.quote[0].close[]` only if adjclose is missing, and log it). Skip entries where the value is null.
+  Convert timestamps to the exchange-local date using `meta.gmtoffset`, so dates are Mondays. Drop the last row if
+  its week is not complete yet (week start + 7 days > today). Round to 4 decimals.
+- Output, committed to git:
+  - `backend/PaperTrade.Api/Data/Seed/etfs.json`: array of `{ symbol, name, assetClass, region }`.
+  - `backend/PaperTrade.Api/Data/Seed/prices/{SYMBOL}.csv`: header `date,close`, ISO dates, ascending.
+- Be polite: one request at a time with a 1-second pause; retry each symbol up to 3 times with backoff.
+- Usage: `dotnet run --project backend/tools/PaperTrade.PriceImporter -- [--out <seedDir>] [SYMBOL ...]`.
+- Mark the CSVs as `<Content CopyToOutputDirectory="PreserveNewest" />` in the API csproj so they ship with
+  publish output.
+
+### 8.3 Seeding: `Data/PriceSeeder.cs`
+
+At startup (after `AdminSeeder`): if `papertrade_etfs` is empty, insert ETFs from `etfs.json` and all CSV rows
+(batched, e.g. 5,000 per `SaveChanges`, with change tracking disabled for speed). If ETFs exist, insert only
+CSV rows newer than the latest stored date per ETF. Log counts. Must take < 10 s on the in-memory DB.
+
+### 8.4 Admin refresh (M8, optional)
+
+`POST /admin/prices/refresh` (Admin role) runs the same download logic as the importer (share it via a class
+library or a copied service, your choice; log the decision) and appends new weeks to the DB. Returns per-symbol
+counts. Rate-limited to once per 10 minutes.
+
+---
+
+## 9. Trading rules (shared by live and time machine)
+
+- **Price for a trade**: live → latest `EtfPrice` for that ETF; time machine → price at exactly
+  `CurrentDate` (if the ETF has no price that week, e.g. not yet listed, the trade is rejected).
+- **Order input**: `{ symbol, side, quantity? , amount? }`: exactly one of `quantity` (shares) or `amount`
+  (USD). For a buy by amount: `quantity = roundDown6((amount − fee) / price)`. For a sell by amount:
+  `quantity = roundDown6((amount + fee) / price)`, capped at the holding (and rejected if it exceeds it by more
+  than rounding).
+- Validation: quantity > 0; amount ≥ fee + $1; symbol exists; buy total ≤ cash; sell quantity ≤ holding; a sell
+  whose proceeds would be ≤ fee is rejected ("Sale too small to cover the fee").
+- **Buy**: cash −= qty×price + fee; holding average cost = (oldQty×oldAvg + qty×price + fee) / (oldQty + qty).
+- **Sell**: cash += qty×price − fee; realizedPnl = (price − avgCost)×qty − fee; average cost unchanged; holding
+  removed when quantity becomes 0.
+- Execute each trade in one transaction (`BeginTransactionAsync` on Npgsql; skip on in-memory, which does not
+  support transactions: detect with `Database.IsRelational()`), bumping `Portfolio.Version`. On
+  `DbUpdateConcurrencyException` return 409 Conflict problem "Portfolio changed, please retry".
+- **Valuation** of a portfolio at date D: cash + Σ holding.qty × price(etf, latest week ≤ D).
+  Unrealized P/L per holding = (price − avgCost) × qty. Total return = (value − startingCash) / startingCash.
+- **Value history**: weekly series from the portfolio's first trade week (or start date) to D, reconstructed by
+  replaying trades in order against weekly prices. Return `{ date, value, cash, invested }[]`.
+
+Put all of this in a `TradingService` (pure logic separated from EF where possible: e.g. a static
+`TradeCalculator` that is unit-tested without a database).
+
+---
+
+## 10. API
+
+All routes lowercase, no `/api` prefix (consistent with the existing `/auth`, `/users`). All new endpoints require
+auth unless stated.
+
+### Market
+| Method | Route | Response |
+|---|---|---|
+| GET | `/etfs` | `EtfSummaryDto[]`: symbol, name, assetClass, region, latestPrice, latestDate, change1W %, change1Y % (null when not enough history) |
+| GET | `/etfs/{symbol}` | `EtfDetailDto`: summary + firstPriceDate + returns 1Y/3Y/5Y/10Y annualized when available |
+| GET | `/etfs/{symbol}/prices?from=&to=` | `PricePointDto[]` (`date`, `close`); default last 5 years; max range everything |
+
+These three may be `[AllowAnonymous]` (market data is public); everything below requires auth.
+
+### Live portfolio
+| Method | Route | Notes |
+|---|---|---|
+| GET | `/portfolio` | `PortfolioDto`: id, kind, name, cash, startingCash, holdingsValue, totalValue, totalReturn, unrealizedPnl, realizedPnl, valuationDate, holdings: `HoldingDto[]` (symbol, name, quantity, averageCost, price, marketValue, unrealizedPnl, unrealizedPnlPercent, weight) |
+| POST | `/portfolio/trades` | body `TradeRequestDto`; returns `TradeDto` + updated `PortfolioDto` (`TradeResultDto`) |
+| GET | `/portfolio/trades?page=1&pageSize=20&symbol=` | `PagedResult<TradeDto>` newest first |
+| GET | `/portfolio/history` | `ValuePointDto[]` |
+| POST | `/portfolio/reset` | deletes holdings and trades, cash = starting cash; returns `PortfolioDto` |
+
+### Time machine
+| Method | Route | Notes |
+|---|---|---|
+| GET | `/simulations` | list: id, name, startDate, currentDate, totalValue, totalReturn |
+| POST | `/simulations` | body `{ name, startDate }`; startDate between 2006-01-02 and latest price date − 4 weeks; snapped to the first price week ≥ startDate; max `MaxSimulationsPerUser` |
+| GET | `/simulations/{id}` | `PortfolioDto` valued at currentDate, plus `latestAvailableDate` and `isFinished` (currentDate = latest price week) |
+| DELETE | `/simulations/{id}` | 204 |
+| POST | `/simulations/{id}/advance` | body `{ weeks }` 1–52; clamps at latest price week; returns the simulation |
+| GET | `/simulations/{id}/market` | like `/etfs` but priced at currentDate, only ETFs with a price that week; 1W/1Y change computed from data ≤ currentDate |
+| GET | `/simulations/{id}/etfs/{symbol}/prices?from=` | price series cut off at currentDate |
+| POST | `/simulations/{id}/trades` | same as live trades at currentDate |
+| GET | `/simulations/{id}/trades` | paged |
+| GET | `/simulations/{id}/history` | value history up to currentDate |
+
+### Strategy simulator
+`POST /strategies/backtest` (auth required to limit abuse; add a rate-limit policy `Backtest`, 30/min per user)
+
+Request:
+```json
+{
+  "startDate": "2008-01-07",
+  "endDate": "2018-01-01",
+  "scenarios": [
+    {
+      "name": "Lump sum 60/40",
+      "initialAmount": 10000,
+      "monthlyContribution": 0,
+      "allocation": [ { "symbol": "SPY", "weight": 0.6 }, { "symbol": "AGG", "weight": 0.4 } ],
+      "rebalance": "Yearly",
+      "feePerTrade": 1.0,
+      "annualFeePercent": 0.1
+    }
+  ]
+}
+```
+Rules: 1–4 scenarios; weights > 0 summing to 1 (±0.001); every symbol must have a price at the start week;
+`rebalance` ∈ `None | Quarterly | Yearly`; initialAmount ≥ 0, monthlyContribution ≥ 0, at least one > 0;
+annualFeePercent 0–3 (deducted weekly from holdings value as `value × pct/100/52`); feePerTrade 0–50 charged per
+buy/sell order. Contributions are invested on the first price week of each month, split by target weights.
+Rebalancing happens on the first price week of each quarter/year by selling overweight and buying underweight
+positions back to target. Fractional shares allowed. Dates snap to price weeks.
+
+Response per scenario: `name`, `series: { date, value, invested }[]` (weekly), and summary:
+`finalValue`, `totalInvested`, `totalReturn` (final/invested − 1), `cagr` (money-weighted is out of scope; use
+time-weighted CAGR from the series of weekly returns excluding contributions), `maxDrawdown` (on the
+time-weighted index), `totalTradeFees`, `totalFundFees`, `tradeCount`.
+
+Implement as a pure `BacktestEngine` class (input: price lookup + request; output: result) with thorough unit
+tests, and a thin controller.
+
+### Admin (Admin role)
+| Method | Route | Notes |
+|---|---|---|
+| GET | `/users` | existing |
+| DELETE | `/users/{id}` | existing |
+| GET | `/admin/prices/status` | per ETF: symbol, first date, latest date, count |
+| POST | `/admin/prices/refresh` | see 8.4 (M8) |
+
+### Auth changes
+- `POST /auth/register` additionally creates the live portfolio.
+- Login/register responses also return `role` (frontend needs it for the admin menu; it can also read the JWT).
+
+---
+
+## 11. Frontend features
+
+Routes (all lazy):
+
+| Path | Guard | Page |
+|---|---|---|
+| `/login`, `/register` | guest | Material card forms; server validation errors shown under the matching field; on success go to `returnUrl` or `/portfolio` |
+| `/market` | auth | ETF table (`mat-table` with sort and text filter): symbol, name, class, price, 1W, 1Y. Row click → detail |
+| `/market/:symbol` | auth | header with price and returns, line chart with range toggle (1Y/5Y/10Y/Max), Buy/Sell buttons opening the trade dialog |
+| `/portfolio` | auth | summary cards (total value, cash, total return, unrealized/realized P/L), value-history line chart, allocation doughnut, holdings table with Buy/Sell actions, recent trades with a link to full history, Reset button with confirm dialog |
+| `/portfolio/trades` | auth | paged trades table with symbol filter |
+| `/time-machine` | auth | list of simulations with return; "New simulation" dialog (name, start date picker limited to the allowed range, presets: "2008 financial crisis" = 2007-10-08, "2020 COVID crash" = 2020-01-06, "Dot-com aftermath" = 2006-01-02) |
+| `/time-machine/:id` | auth | big "current date" header, buttons **+1 week / +1 month (4) / +3 months (13) / +1 year (52)**, finished banner when at the end, tabs: Market (simulation market table + trade dialog), Portfolio (same components as live, valued at current date), Trades |
+| `/strategies` | auth | form: period, up to 4 scenarios (name, initial, monthly, allocation rows symbol+weight%, rebalance, fees); "Run" → comparison line chart (one line per scenario, optional dashed invested line) + summary table. Preset button "Lump sum vs monthly, 60/40" fills two scenarios |
+| `/admin` | admin | users table with delete; price status table; refresh button (M8) |
+| `**` | — | redirect to `/portfolio` if logged in, else `/login` |
+
+Shared pieces:
+- **Shell**: Material toolbar with app name, nav links (Market, Portfolio, Time machine, Strategies, Admin when
+  admin), username + logout menu; responsive side nav on small screens; footer disclaimer "Simulated trading for
+  learning only. Not financial advice. Prices: weekly adjusted closes from Yahoo Finance."
+- **Trade dialog** (used by live and time machine): side toggle, symbol (fixed or select), shares/amount toggle,
+  input, live preview (estimated quantity, fee, total, cash after) computed by a backend-free estimate for
+  display only, submit → calls the right endpoint, shows success snackbar, refreshes the portfolio.
+- **Auth**: `AuthService` with `token`, `user` (decoded `name`, `email`, `role`, `exp`) as signals; persists to
+  `localStorage['papertrade.token']`; logs out automatically when `exp` passes (timer) or on any 401 from the
+  API. Functional interceptor adds `Authorization: Bearer` only to requests whose URL starts with
+  `environment.apiUrl`. Guards: `authGuard`, `guestGuard`, `adminGuard`.
+- **Errors**: an interceptor/helper turns ProblemDetails into a snackbar message (`title`/`detail`); forms map
+  `errors` dictionary keys (case-insensitive) to form controls. 429 → "Too many attempts, try again in a minute".
+  Network error → "Cannot reach the server".
+- **Loading states**: progress bar under the toolbar while requests run; skeleton/empty states for empty
+  portfolios ("No holdings yet. Visit the market to buy your first ETF").
+
+---
+
+## 12. Deployment preparation (no actual deployment)
+
+Write `docs/DEPLOYMENT.md` covering:
+
+- **Backend on runasp.net**: `dotnet publish backend/PaperTrade.Api -c Release -o publish`, upload via Web Deploy
+  / FTP; set environment variables in the control panel (or `web.config` `environmentVariables`, never committed
+  with real values): `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__PostgresConnection`,
+  `Jwt__SecretKey`, `Cors__AllowedOrigins__0=https://<app>.vercel.app`, `SeedAdmin__*`.
+  Note clearly: **the app uses PostgreSQL. If the runasp.net plan only offers MS SQL Server/MySQL, the owner must
+  decide between an external PostgreSQL (e.g. Neon/Supabase free tier) and switching providers.** Do not switch
+  providers yourself.
+- **Migrations in production**: generate an idempotent script
+  (`dotnet ef migrations script --idempotent -o publish/migrate.sql`) and document how to apply it; do not
+  auto-migrate on startup.
+- **Frontend on Vercel**: add `frontend/vercel.json` with SPA rewrite to `/index.html`, build command
+  `npm run build:vercel`, output directory `dist/frontend/browser`. Add `scripts/set-api-url.mjs` that writes
+  `src/environments/environment.ts` from the `PAPERTRADE_API_URL` env var at build time (fails the build if it
+  is missing); `build:vercel` = that script + `ng build`.
+- Production checklist: CORS origin, JWT secret ≥ 32 bytes, HTTPS, seeded admin, price CSVs present in publish
+  output, health check URL.
+
+---
+
+## 13. Milestones
+
+Work strictly in order. Each bullet is one commit. Push after each milestone.
+
+### M1: Clean slate
+1. Delete the Todo feature: `TodosController`, `Todo` model, Todo DTOs, `User.Todos`, DbContext mapping. Remove
+   the old `InitialCreate` migration and snapshot and create a fresh `InitialCreate` (no production DB exists yet,
+   so rewriting it is safe; note it in the Decision log).
+2. Add `Data/DesignTimeDbContextFactory.cs` (`IDesignTimeDbContextFactory`) using Npgsql + snake case + prefix
+   history table with a dummy local connection string, so `dotnet ef migrations add` works without editing
+   `Program.cs`; remove the "set useInMemory to false prior to running migrations" comment hack. Verify by
+   applying migrations against the Docker PostgreSQL.
+3. Add `backend/PaperTrade.Api.Tests` (xUnit, `Microsoft.AspNetCore.Mvc.Testing`, in-memory DB via a custom
+   `WebApplicationFactory` that sets `UseInMemory=true`, a test JWT secret and a unique DB name per test class).
+   First tests: register → login → profile round trip; `/users` forbidden for non-admin. Make `Program` partial
+   public for the factory.
+4. Fix all build warnings, then enable `TreatWarningsAsErrors` in both csproj files.
+5. Add the run, test and generate-API-types commands to README and `CLAUDE.md`. Push.
+
+### M2: Market data
+1. Price importer project (8.2). Run it; commit `etfs.json` and 17 CSVs. Sanity check in the commit body: row
+   counts and first/last dates per symbol (SPY should start in 2000 with adjusted close well below today's).
+2. `Etf`, `EtfPrice` entities + migration + `PriceSeeder`.
+3. `MarketService` + `EtfsController` (`/etfs`, `/etfs/{symbol}`, `/etfs/{symbol}/prices`) + tests (returns
+   calculation with fake series; endpoint tests).
+4. Regenerate frontend API types. Push.
+
+### M3: Live trading backend
+1. `TradingSettings`, `Portfolio`, `Holding`, `Trade` + migration; live portfolio created on register/lazily.
+2. `TradeCalculator` (pure) with unit tests covering: buy by quantity, buy by amount, sell partial, sell all,
+   average cost with fees, insufficient cash, insufficient shares, sale too small, rounding edges.
+3. `PortfolioService` + `PortfolioController` (all `/portfolio` routes) + integration tests.
+4. Value history reconstruction + tests. Regenerate types. Push.
+
+### M4: Frontend foundation
+1. Folder structure, shell layout with nav and footer, routes with lazy pages (placeholders), `provideCharts`,
+   `ng2-charts` + `chart.js` installed.
+2. `AuthService`, interceptor, guards, login and register pages, error handling helpers. Tests.
+3. Register/login against the running backend manually (curl + `ng build` is enough if no browser is available;
+   log what was verified). Push.
+
+### M5: Market and portfolio UI
+1. Market list + ETF detail with price chart.
+2. Trade dialog.
+3. Portfolio page (cards, holdings, history chart, allocation doughnut, reset) and trades history page. Tests.
+   Push.
+
+### M6: Time machine
+1. Backend: simulation endpoints reusing `TradingService` with a date parameter; future-leak tests (price
+   series, market, trades, valuation all cut at currentDate). Regenerate types.
+2. Frontend: list + create dialog with presets; simulation page with advance buttons and tabs, reusing
+   portfolio/market components (make them accept data inputs instead of fetching themselves where needed).
+   Push.
+
+### M7: Strategy simulator
+1. `BacktestEngine` with unit tests: lump sum only, DCA only, mixed; rebalance none/quarterly/yearly; trade fees
+   and fund fees reduce value as expected; CAGR and max drawdown on a hand-checkable fake series; validation
+   errors.
+2. Endpoint + rate limit + integration test. Regenerate types.
+3. Frontend page with dynamic scenario form array, preset, comparison chart and summary table. Push.
+
+### M8: Admin, polish, deployment prep
+1. Admin page (users, price status) and optional refresh endpoint (8.4).
+2. UX pass: empty states, loading bar, 375px layout check (inspect templates/SCSS for fixed widths), consistent
+   number formatting, keyboard access for dialogs, page titles via router `title`.
+3. Deployment prep (section 12): `docs/DEPLOYMENT.md`, `vercel.json`, `set-api-url.mjs`, production example
+   config updated (Cors origin placeholder `https://<app>.vercel.app`).
+4. GitHub Actions CI `.github/workflows/ci.yml`: on push/PR run backend build+tests and frontend build+tests
+   (Node 24, .NET 9). Do not touch `.github/modernize/`.
+5. README: update the Status table, features, screenshots section placeholder, how to run/test/import prices.
+   Final push.
+
+---
+
+## 14. Out of scope
+
+Real money or brokers, intraday/real-time prices, live price streaming, short selling, margin, options, limit or
+stop orders, dividends as separate cash (adjusted close already includes them), multiple currencies, email
+verification, password reset, refresh tokens, social login, i18n, dark-mode toggle, SSR, deploying.
+
+---
+
+## 15. Progress log
+
+Update after every step: `- [x] M1.1 Delete Todo feature (commit abc1234)`. Add blockers and the exact next
+action when stopping.
+
+- [x] M0 Angular scaffold, Material, API type generation, JwtSettings format-string fix, this spec
+
+### Blockers
+(none)
+
+### Next action
+Start M1.1.
+
+---
+
+## 16. Decision log
+
+One line each: date, decision, reason.
+
+- 2026-12-19: Yahoo chart API chosen over Stooq: Stooq answers scripts with a JS browser check.
+- 2026-12-19: `openapi-typescript` pinned to the project's TypeScript 6 via npm `overrides` (it declares a TS 5 peer).
+- 2026-12-19: Dev frontend calls `https://localhost:5001` because HTTP requests are redirected to HTTPS and
+  browsers reject redirected CORS preflights.

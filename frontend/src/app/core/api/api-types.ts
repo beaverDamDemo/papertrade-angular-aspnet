@@ -1,0 +1,9 @@
+// Friendly names for models generated from the backend's OpenAPI spec.
+// Regenerate schema.d.ts with `npm run api:generate` (backend must be running).
+import type { components, paths } from './schema';
+
+export type Schemas = components['schemas'];
+export type ApiPaths = paths;
+
+export type UserDto = Schemas['UserDto'];
+export type RegisterDto = Schemas['RegisterDto'];
