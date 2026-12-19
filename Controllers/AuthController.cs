@@ -1,8 +1,10 @@
-﻿using AspNetDemoPortalAPI.Data;
+using AspNetDemoPortalAPI.Data;
 using AspNetDemoPortalAPI.Dto;
+using AspNetDemoPortalAPI.Extensions;
 using AspNetDemoPortalAPI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -28,7 +30,7 @@ namespace AspNetDemoPortalAPI.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
-            if (_context.Users.Any(u => u.Email == dto.Email))
+            if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
                 return BadRequest(new { message = "Email is already registered." });
 
             var user = new User
@@ -53,9 +55,9 @@ namespace AspNetDemoPortalAPI.Controllers
 
 
         [HttpPost("login")]
-        public IActionResult Login(UserDto dto)
+        public async Task<IActionResult> Login(UserDto dto)
         {
-            var user = _context.Users.SingleOrDefault(u => u.Email == dto.Email);
+            var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 return Unauthorized("Invalid credentials.");
 
@@ -97,7 +99,7 @@ namespace AspNetDemoPortalAPI.Controllers
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role ?? "User"),
-                new Claim("UserId", user.Id.ToString())
+                new Claim(ClaimsPrincipalExtensions.UserIdClaim, user.Id.ToString())
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]));
@@ -105,17 +107,10 @@ namespace AspNetDemoPortalAPI.Controllers
 
             var token = new JwtSecurityToken(
                 claims: claims,
-                expires: DateTime.Now.AddHours(24),
+                expires: DateTime.UtcNow.AddHours(24),
                 signingCredentials: creds);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
-
-        [HttpGet("debug-auth")]
-        public IActionResult DebugAuth()
-        {
-            return Ok("Authorization header is not logged.");
-        }
-
     }
 }

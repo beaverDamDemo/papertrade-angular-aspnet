@@ -1,6 +1,7 @@
 ﻿using AspNetDemoPortalAPI.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AspNetDemoPortalAPI.Controllers
 {
@@ -17,9 +18,9 @@ namespace AspNetDemoPortalAPI.Controllers
         }
 
         [HttpGet]
-        public IActionResult GetAllUsers()
+        public async Task<IActionResult> GetAllUsers()
         {
-            var users = _context.Users
+            var users = await _context.Users
                 .Select(user => new
                 {
                     user.Id,
@@ -28,19 +29,19 @@ namespace AspNetDemoPortalAPI.Controllers
                     user.Role,
                     user.CreatedAt
                 })
-                .ToList();
+                .ToListAsync();
             return Ok(users);
         }
 
         [HttpDelete("{id}")]
-        public IActionResult DeleteUser(int id)
+        public async Task<IActionResult> DeleteUser(int id)
         {
-            var user = _context.Users.Find(id);
+            var user = await _context.Users.FindAsync(id);
             if (user == null)
                 return NotFound("User not found.");
 
             _context.Users.Remove(user);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
             return Ok("User deleted.");
         }
     }
