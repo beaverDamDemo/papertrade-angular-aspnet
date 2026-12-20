@@ -21,6 +21,10 @@ builder.Services.AddOptions<JwtSettings>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddSingleton<ITokenService, TokenService>();
+builder.Services.AddOptions<TradingSettings>()
+    .Bind(builder.Configuration.GetSection(TradingSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 // ---------- Database ----------
 // Migrations do not depend on this switch: dotnet-ef uses Data/DesignTimeDbContextFactory.cs.
@@ -56,6 +60,7 @@ builder.Services.AddControllers()
     // Enums travel as strings ("Equity"), so generated TypeScript types are string unions
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IMarketService, MarketService>();
+builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");

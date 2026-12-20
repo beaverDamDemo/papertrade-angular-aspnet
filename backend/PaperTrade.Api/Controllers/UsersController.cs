@@ -36,7 +36,11 @@ namespace PaperTrade.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            var user = await _context.Users.SingleOrDefaultAsync(u => u.Id == id);
+            // Load the portfolio graph so it is deleted with the user on every provider (in-memory has no FK cascade)
+            var user = await _context.Users
+                .Include(u => u.Portfolios).ThenInclude(p => p.Holdings)
+                .Include(u => u.Portfolios).ThenInclude(p => p.Trades)
+                .SingleOrDefaultAsync(u => u.Id == id);
             if (user == null)
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: "User not found.");
 

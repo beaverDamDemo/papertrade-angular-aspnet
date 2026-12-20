@@ -24,6 +24,9 @@ namespace PaperTrade.Api.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Etf> Etfs { get; set; }
         public DbSet<EtfPrice> EtfPrices { get; set; }
+        public DbSet<Portfolio> Portfolios { get; set; }
+        public DbSet<Holding> Holdings { get; set; }
+        public DbSet<Trade> Trades { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -57,6 +60,58 @@ namespace PaperTrade.Api.Data
                     .WithMany(e => e.Prices)
                     .HasForeignKey(p => p.EtfId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Money numeric(18,2), prices numeric(18,4), quantities numeric(18,6)
+            modelBuilder.Entity<Portfolio>(portfolio =>
+            {
+                portfolio.ToTable(TablePrefix + "portfolios");
+                portfolio.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
+                portfolio.Property(p => p.Name).HasMaxLength(100);
+                portfolio.Property(p => p.Cash).HasPrecision(18, 2);
+                portfolio.Property(p => p.StartingCash).HasPrecision(18, 2);
+                portfolio.Property(p => p.Version).IsConcurrencyToken();
+                portfolio.HasIndex(p => new { p.UserId, p.Kind });
+                portfolio.HasOne(p => p.User)
+                    .WithMany(u => u.Portfolios)
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Holding>(holding =>
+            {
+                holding.ToTable(TablePrefix + "holdings");
+                holding.HasKey(h => new { h.PortfolioId, h.EtfId });
+                holding.Property(h => h.Quantity).HasPrecision(18, 6);
+                holding.Property(h => h.AverageCost).HasPrecision(18, 4);
+                holding.HasOne(h => h.Portfolio)
+                    .WithMany(p => p.Holdings)
+                    .HasForeignKey(h => h.PortfolioId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                holding.HasOne(h => h.Etf)
+                    .WithMany()
+                    .HasForeignKey(h => h.EtfId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Trade>(trade =>
+            {
+                trade.ToTable(TablePrefix + "trades");
+                trade.Property(t => t.Side).HasConversion<string>().HasMaxLength(10);
+                trade.Property(t => t.Quantity).HasPrecision(18, 6);
+                trade.Property(t => t.Price).HasPrecision(18, 4);
+                trade.Property(t => t.Fee).HasPrecision(18, 2);
+                trade.Property(t => t.Total).HasPrecision(18, 2);
+                trade.Property(t => t.RealizedPnl).HasPrecision(18, 2);
+                trade.HasIndex(t => new { t.PortfolioId, t.ExecutedAt });
+                trade.HasOne(t => t.Portfolio)
+                    .WithMany(p => p.Trades)
+                    .HasForeignKey(t => t.PortfolioId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                trade.HasOne(t => t.Etf)
+                    .WithMany()
+                    .HasForeignKey(t => t.EtfId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

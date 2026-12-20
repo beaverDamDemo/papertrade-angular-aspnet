@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace PaperTrade.Api.Tests.Infrastructure;
 
-public record AuthResponse(string Token, string Username);
+public record AuthResponse(string Token, string Username, string Role);
 
 public static class ApiClientExtensions
 {

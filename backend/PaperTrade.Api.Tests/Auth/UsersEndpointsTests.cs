@@ -30,7 +30,33 @@ public class UsersEndpointsTests : IClassFixture<PaperTradeApiFactory>
     }
 
     [Fact]
+    public async Task Admin_can_delete_a_user_with_their_portfolio()
+    {
+        var adminClient = await CreateAdminClientAsync();
+        var email = $"victim-{Guid.NewGuid():N}@example.com";
+        await _factory.CreateClient().RegisterAsync(email);
+        var userId = 0;
+        await _factory.WithDbAsync(async db => userId = (await db.Users.SingleAsync(u => u.Email == email)).Id);
+
+        var response = await adminClient.DeleteAsync($"/users/{userId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await _factory.WithDbAsync(async db =>
+        {
+            Assert.False(await db.Users.AnyAsync(u => u.Id == userId));
+            Assert.False(await db.Portfolios.AnyAsync(p => p.UserId == userId));
+        });
+    }
+
+    [Fact]
     public async Task Users_is_allowed_for_admin()
+    {
+        var response = await (await CreateAdminClientAsync()).GetAsync("/users");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task<HttpClient> CreateAdminClientAsync()
     {
         var client = _factory.CreateClient();
         var email = $"admin-{Guid.NewGuid():N}@example.com";
@@ -43,10 +69,8 @@ public class UsersEndpointsTests : IClassFixture<PaperTradeApiFactory>
         });
         // The role is read from the token, so log in again after the promotion
         var login = await client.PostAsJsonAsync("/auth/login", new { email, password = ApiClientExtensions.DefaultPassword });
-        var token = (await login.Content.ReadFromJsonAsync<AuthResponse>())!.Token;
-
-        var response = await _factory.CreateAuthorizedClient(token).GetAsync("/users");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
+        Assert.Equal("Admin", auth.Role);
+        return _factory.CreateAuthorizedClient(auth.Token);
     }
 }

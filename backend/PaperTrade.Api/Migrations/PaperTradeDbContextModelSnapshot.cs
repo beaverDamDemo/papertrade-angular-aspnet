@@ -93,6 +93,164 @@ namespace PaperTrade.Api.Migrations
                     b.ToTable("papertrade_etf_prices", (string)null);
                 });
 
+            modelBuilder.Entity("PaperTrade.Api.Models.Holding", b =>
+                {
+                    b.Property<int>("PortfolioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("portfolio_id");
+
+                    b.Property<int>("EtfId")
+                        .HasColumnType("integer")
+                        .HasColumnName("etf_id");
+
+                    b.Property<decimal>("AverageCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("average_cost");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("PortfolioId", "EtfId")
+                        .HasName("pk_papertrade_holdings");
+
+                    b.HasIndex("EtfId")
+                        .HasDatabaseName("ix_papertrade_holdings_etf_id");
+
+                    b.ToTable("papertrade_holdings", (string)null);
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.Portfolio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cash");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly?>("CurrentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("current_date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("starting_cash");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_papertrade_portfolios");
+
+                    b.HasIndex("UserId", "Kind")
+                        .HasDatabaseName("ix_papertrade_portfolios_user_id_kind");
+
+                    b.ToTable("papertrade_portfolios", (string)null);
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.Trade", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EtfId")
+                        .HasColumnType("integer")
+                        .HasColumnName("etf_id");
+
+                    b.Property<DateTime>("ExecutedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("executed_at");
+
+                    b.Property<decimal>("Fee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fee");
+
+                    b.Property<int>("PortfolioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("portfolio_id");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("price");
+
+                    b.Property<DateOnly>("PriceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("price_date");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal?>("RealizedPnl")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("realized_pnl");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("side");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.HasKey("Id")
+                        .HasName("pk_papertrade_trades");
+
+                    b.HasIndex("EtfId")
+                        .HasDatabaseName("ix_papertrade_trades_etf_id");
+
+                    b.HasIndex("PortfolioId", "ExecutedAt")
+                        .HasDatabaseName("ix_papertrade_trades_portfolio_id_executed_at");
+
+                    b.ToTable("papertrade_trades", (string)null);
+                });
+
             modelBuilder.Entity("PaperTrade.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -148,9 +306,75 @@ namespace PaperTrade.Api.Migrations
                     b.Navigation("Etf");
                 });
 
+            modelBuilder.Entity("PaperTrade.Api.Models.Holding", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
+                        .WithMany()
+                        .HasForeignKey("EtfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_holdings_papertrade_etfs_etf_id");
+
+                    b.HasOne("PaperTrade.Api.Models.Portfolio", "Portfolio")
+                        .WithMany("Holdings")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_holdings_papertrade_portfolios_portfolio_id");
+
+                    b.Navigation("Etf");
+
+                    b.Navigation("Portfolio");
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.Portfolio", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.User", "User")
+                        .WithMany("Portfolios")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_portfolios_papertrade_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.Trade", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
+                        .WithMany()
+                        .HasForeignKey("EtfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_trades_papertrade_etfs_etf_id");
+
+                    b.HasOne("PaperTrade.Api.Models.Portfolio", "Portfolio")
+                        .WithMany("Trades")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_trades_papertrade_portfolios_portfolio_id");
+
+                    b.Navigation("Etf");
+
+                    b.Navigation("Portfolio");
+                });
+
             modelBuilder.Entity("PaperTrade.Api.Models.Etf", b =>
                 {
                     b.Navigation("Prices");
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.Portfolio", b =>
+                {
+                    b.Navigation("Holdings");
+
+                    b.Navigation("Trades");
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.User", b =>
+                {
+                    b.Navigation("Portfolios");
                 });
 #pragma warning restore 612, 618
         }
