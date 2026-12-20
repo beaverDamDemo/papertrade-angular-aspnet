@@ -603,12 +603,15 @@ action when stopping.
   layouts (tables scroll, grids ≤ 280px) already in place; 94 frontend tests (commit 9966524)
 - [x] M8.3 `docs/DEPLOYMENT.md`, `frontend/vercel.json`, `frontend/scripts/set-api-url.mjs` + `build:vercel`,
   production example config with placeholders; publish and idempotent migration script verified locally
+  (commit b6aae4b)
+- [x] M8.4 `.github/workflows/ci.yml`: backend (Release build with -warnaserror + tests, .NET 9) and frontend
+  (`npm ci`, build, tests, Node 24) jobs on push to master and on pull requests
 
 ### Blockers
 (none)
 
 ### Next action
-Start M8.4.
+Start M8.5.
 
 ---
 
