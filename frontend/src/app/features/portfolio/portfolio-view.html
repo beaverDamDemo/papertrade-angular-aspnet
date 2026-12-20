@@ -1,0 +1,131 @@
+@let p = portfolio();
+
+<section class="cards" aria-label="Summary">
+  <mat-card appearance="outlined"><mat-card-content>
+    <div class="label">Total value</div>
+    <div class="big">{{ p.totalValue | currency: 'USD' }}</div>
+    @if (p.valuationDate) {
+      <div class="muted small">Week of {{ p.valuationDate | date: 'mediumDate' }}</div>
+    }
+  </mat-card-content></mat-card>
+  <mat-card appearance="outlined"><mat-card-content>
+    <div class="label">Cash</div>
+    <div class="big">{{ p.cash | currency: 'USD' }}</div>
+    <div class="muted small">Started with {{ p.startingCash | currency: 'USD' }}</div>
+  </mat-card-content></mat-card>
+  <mat-card appearance="outlined"><mat-card-content>
+    <div class="label">Total return</div>
+    <div class="big"><app-signed-value [value]="p.totalReturn" format="percent" /></div>
+    <div class="small"><app-signed-value [value]="gain()" /></div>
+  </mat-card-content></mat-card>
+  <mat-card appearance="outlined"><mat-card-content>
+    <div class="label">Unrealized P/L</div>
+    <div class="big"><app-signed-value [value]="p.unrealizedPnl" /></div>
+    <div class="label">Realized P/L</div>
+    <div class="small"><app-signed-value [value]="p.realizedPnl" /></div>
+  </mat-card-content></mat-card>
+</section>
+
+<section class="charts">
+  <mat-card appearance="outlined" class="history">
+    <mat-card-header><mat-card-title>Value history</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @if (history().length > 1) {
+        <app-line-chart [labels]="historyLabels()" [series]="historySeries()" ariaLabel="Portfolio value per week" />
+      } @else {
+        <p class="muted">The chart fills in week by week once you have traded.</p>
+      }
+    </mat-card-content>
+  </mat-card>
+  <mat-card appearance="outlined" class="allocation">
+    <mat-card-header><mat-card-title>Allocation</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <app-doughnut-chart [labels]="allocationLabels()" [values]="allocationValues()" ariaLabel="Allocation by market value, including cash" />
+    </mat-card-content>
+  </mat-card>
+</section>
+
+<section aria-labelledby="holdings-title">
+  <div class="section-head">
+    <h2 id="holdings-title">Holdings</h2>
+    @if (!readOnly()) {
+      <button mat-flat-button type="button" (click)="trade.emit({ side: 'Buy' })">
+        <mat-icon>add</mat-icon> Buy an ETF
+      </button>
+    }
+  </div>
+
+  @if (p.holdings.length === 0) {
+    <p class="empty">
+      No holdings yet.
+      @if (marketLink(); as link) {
+        <a [routerLink]="link">Visit the market</a> to buy your first ETF.
+      }
+    </p>
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="p.holdings">
+        <ng-container matColumnDef="symbol">
+          <th mat-header-cell *matHeaderCellDef>ETF</th>
+          <td mat-cell *matCellDef="let h"><strong>{{ h.symbol }}</strong></td>
+        </ng-container>
+        <ng-container matColumnDef="quantity">
+          <th mat-header-cell *matHeaderCellDef class="num">Shares</th>
+          <td mat-cell *matCellDef="let h" class="num">{{ h.quantity | number: '1.0-6' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="averageCost">
+          <th mat-header-cell *matHeaderCellDef class="num">Avg cost</th>
+          <td mat-cell *matCellDef="let h" class="num">{{ h.averageCost | currency: 'USD' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef class="num">Price</th>
+          <td mat-cell *matCellDef="let h" class="num">{{ h.price | currency: 'USD' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="marketValue">
+          <th mat-header-cell *matHeaderCellDef class="num">Value</th>
+          <td mat-cell *matCellDef="let h" class="num">{{ h.marketValue | currency: 'USD' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="unrealizedPnl">
+          <th mat-header-cell *matHeaderCellDef class="num">Unrealized</th>
+          <td mat-cell *matCellDef="let h" class="num">
+            <app-signed-value [value]="h.unrealizedPnl" /><br />
+            <small><app-signed-value [value]="h.unrealizedPnlPercent" format="percent" /></small>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="weight">
+          <th mat-header-cell *matHeaderCellDef class="num">Weight</th>
+          <td mat-cell *matCellDef="let h" class="num">{{ h.weight | percent: '1.1-1' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let h" class="actions">
+            @if (!readOnly()) {
+              <button mat-button type="button" (click)="trade.emit({ side: 'Buy', symbol: h.symbol })" [attr.aria-label]="'Buy ' + h.symbol">Buy</button>
+              <button mat-button type="button" (click)="trade.emit({ side: 'Sell', symbol: h.symbol })" [attr.aria-label]="'Sell ' + h.symbol">Sell</button>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="holdingColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: holdingColumns()"></tr>
+      </table>
+    </div>
+  }
+</section>
+
+<section aria-labelledby="recent-title">
+  <div class="section-head">
+    <h2 id="recent-title">Recent trades</h2>
+    @if (tradesLink(); as link) {
+      <a mat-button [routerLink]="link">All trades</a>
+    }
+  </div>
+  <app-trades-table [trades]="recentTrades()" />
+</section>
+
+@if (!readOnly()) {
+  <div class="reset">
+    <button mat-stroked-button type="button" (click)="reset.emit()">
+      <mat-icon>restart_alt</mat-icon> Reset portfolio
+    </button>
+  </div>
+}
