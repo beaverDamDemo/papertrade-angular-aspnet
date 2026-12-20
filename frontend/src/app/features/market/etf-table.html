@@ -1,0 +1,50 @@
+<mat-form-field class="filter" subscriptSizing="dynamic">
+  <mat-label>Filter</mat-label>
+  <mat-icon matPrefix>search</mat-icon>
+  <input matInput (input)="applyFilter($any($event.target).value)" placeholder="Symbol, name or asset class" />
+</mat-form-field>
+
+<div class="table-wrap">
+  <table mat-table [dataSource]="dataSource" matSort matSortActive="symbol" matSortDirection="asc">
+    <ng-container matColumnDef="symbol">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Symbol</th>
+      <td mat-cell *matCellDef="let etf"><strong>{{ etf.symbol }}</strong></td>
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+      <td mat-cell *matCellDef="let etf">{{ etf.name }}</td>
+    </ng-container>
+    <ng-container matColumnDef="assetClass">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Class</th>
+      <td mat-cell *matCellDef="let etf">{{ assetClassLabel(etf.assetClass) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="latestPrice">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">Price</th>
+      <td mat-cell *matCellDef="let etf" class="num">{{ etf.latestPrice | currency: 'USD' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="change1W">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">1W</th>
+      <td mat-cell *matCellDef="let etf" class="num"><app-signed-value [value]="etf.change1W" format="percent" /></td>
+    </ng-container>
+    <ng-container matColumnDef="change1Y">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">1Y</th>
+      <td mat-cell *matCellDef="let etf" class="num"><app-signed-value [value]="etf.change1Y" format="percent" /></td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+    <tr
+      mat-row
+      *matRowDef="let etf; columns: columns()"
+      class="row"
+      tabindex="0"
+      role="button"
+      [attr.aria-label]="actionLabel() + ': ' + etf.symbol + ', ' + etf.name"
+      (click)="selected.emit(etf)"
+      (keydown.enter)="selected.emit(etf)"
+      (keydown.space)="$event.preventDefault(); selected.emit(etf)"
+    ></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns().length">No ETFs match the filter.</td>
+    </tr>
+  </table>
+</div>

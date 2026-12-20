@@ -1,0 +1,63 @@
+<a mat-button routerLink="/market" class="back"><mat-icon>arrow_back</mat-icon> Market</a>
+
+@if (etf.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (etf.error(); as error) {
+  <p role="alert">{{ message(error) }}</p>
+}
+
+@if (etf.value(); as e) {
+  <header class="header">
+    <div>
+      <h1>{{ e.symbol }} <span class="muted name">{{ e.name }}</span></h1>
+      <mat-chip-set aria-label="Fund facts">
+        <mat-chip>{{ assetClassLabel(e.assetClass) }}</mat-chip>
+        <mat-chip>{{ e.region }}</mat-chip>
+        <mat-chip>Since {{ e.firstPriceDate | date: 'mediumDate' }}</mat-chip>
+      </mat-chip-set>
+    </div>
+    <div class="price">
+      <div class="value">{{ e.latestPrice | currency: 'USD' }}</div>
+      <div class="muted">Week of {{ e.latestDate | date: 'mediumDate' }} · <app-signed-value [value]="e.change1W" format="percent" /> 1W</div>
+    </div>
+  </header>
+
+  <div class="returns">
+    <mat-card appearance="outlined"><mat-card-content>
+      <div class="muted">1 year</div><app-signed-value [value]="e.return1Y" format="percent" />
+    </mat-card-content></mat-card>
+    <mat-card appearance="outlined"><mat-card-content>
+      <div class="muted">3 years p.a.</div><app-signed-value [value]="e.return3Y" format="percent" />
+    </mat-card-content></mat-card>
+    <mat-card appearance="outlined"><mat-card-content>
+      <div class="muted">5 years p.a.</div><app-signed-value [value]="e.return5Y" format="percent" />
+    </mat-card-content></mat-card>
+    <mat-card appearance="outlined"><mat-card-content>
+      <div class="muted">10 years p.a.</div><app-signed-value [value]="e.return10Y" format="percent" />
+    </mat-card-content></mat-card>
+  </div>
+
+  <mat-card appearance="outlined" class="chart-card">
+    <mat-card-content>
+      <mat-button-toggle-group
+        [value]="range()"
+        (change)="range.set($event.value)"
+        aria-label="Price range"
+        hideSingleSelectionIndicator
+      >
+        @for (r of ranges; track r) {
+          <mat-button-toggle [value]="r">{{ r }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      @if (prices.isLoading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      <app-line-chart
+        [labels]="chartLabels()"
+        [series]="chartSeries()"
+        [ariaLabel]="e.symbol + ' weekly adjusted close, ' + range()"
+      />
+    </mat-card-content>
+  </mat-card>
+}

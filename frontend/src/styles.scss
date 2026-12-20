@@ -36,4 +36,25 @@ body {
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+// App-wide tokens: gains and losses (always shown with a +/− sign too, never by colour alone)
+:root {
+  --app-gain: #1b7a3a;
+  --app-loss: var(--mat-sys-error);
+}
+
+h1 {
+  font: var(--mat-sys-headline-small);
+  margin: 0 0 16px;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Numbers line up in tables
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+

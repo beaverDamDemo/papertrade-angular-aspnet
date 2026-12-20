@@ -1,0 +1,48 @@
+.back {
+  margin: -8px 0 8px -8px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin-bottom: 8px;
+  }
+
+  .name {
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.price {
+  text-align: right;
+
+  .value {
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.returns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+
+  app-signed-value {
+    font: var(--mat-sys-title-large);
+  }
+}
+
+.chart-card mat-button-toggle-group {
+  margin-bottom: 12px;
+}
