@@ -171,3 +171,6 @@ app.Run();
 
 static ILogger GetJwtLogger(HttpContext httpContext) =>
     httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("JwtBearer");
+
+// Lets WebApplicationFactory<Program> in PaperTrade.Api.Tests reach the entry point.
+public partial class Program;
