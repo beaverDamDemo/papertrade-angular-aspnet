@@ -12,3 +12,6 @@ Key commands (repo root, Git Bash):
 - Backend build/test: `dotnet build backend/PaperTrade.sln` / `dotnet test backend/PaperTrade.sln`
 - Frontend: `cd frontend && npx ng serve` / `npx ng build` / `npx ng test --watch=false`
 - Regenerate API types (backend must be running): `cd frontend && npm run api:generate`
+- Migrations (always PostgreSQL via `Data/DesignTimeDbContextFactory.cs`), from `backend/PaperTrade.Api`:
+  `dotnet ef migrations add <Name>`; apply with `dotnet ef database update --connection "<conn>"`
+- Backend warnings are errors (`TreatWarningsAsErrors` in both csproj files)

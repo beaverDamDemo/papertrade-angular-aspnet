@@ -554,12 +554,17 @@ Update after every step: `- [x] M1.1 Delete Todo feature (commit abc1234)`. Add 
 action when stopping.
 
 - [x] M0 Angular scaffold, Material, API type generation, JwtSettings format-string fix, this spec
+- [x] M1.1 Delete Todo feature, fresh InitialCreate (commit 15a0048)
+- [x] M1.2 Design-time DbContext factory, verified on Docker postgres:17 (commit 870ebb0)
+- [x] M1.3 Backend test project, auth + /users tests (commit 21995f9)
+- [x] M1.4 TreatWarningsAsErrors in both csproj; there were no warnings to fix (commit cb22c56)
+- [x] M1.5 README and CLAUDE.md commands; M1 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M1.1.
+Start M2.1.
 
 ---
 
@@ -571,3 +576,6 @@ One line each: date, decision, reason.
 - 2026-12-19: `openapi-typescript` pinned to the project's TypeScript 6 via npm `overrides` (it declares a TS 5 peer).
 - 2026-12-19: Dev frontend calls `https://localhost:5001` because HTTP requests are redirected to HTTPS and
   browsers reject redirected CORS preflights.
+- 2026-12-20: Old `InitialCreate` deleted and regenerated without the Todo table: no production database exists.
+- 2026-12-20: `InMemoryDatabaseName` config key (default `PaperTradeDb`) so each test class gets its own
+  in-memory database; tests run in environment `Testing` so `appsettings.Development.json` is not loaded.
