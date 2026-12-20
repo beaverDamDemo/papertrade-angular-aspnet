@@ -63,6 +63,7 @@ builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddScoped<ITradingService, TradingService>();
 builder.Services.AddScoped<ISimulationService, SimulationService>();
+builder.Services.AddScoped<IStrategyService, StrategyService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");
@@ -88,6 +89,8 @@ builder.Services.AddCors(options =>
 
 // Rate limiting: login/register allow N requests per minute per client IP, then answer 429.
 var authPermitsPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPermitsPerMinute", 10);
+// Backtests: N per minute per signed-in user
+var backtestPermitsPerMinute = builder.Configuration.GetValue("RateLimiting:BacktestPermitsPerMinute", 30);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -97,6 +100,15 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = authPermitsPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.AddPolicy(RateLimitPolicies.Backtest, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.GetUserId()?.ToString() ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = backtestPermitsPerMinute,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -178,8 +190,9 @@ app.Map("/pilot-tower/pilot-tower-messages", async context =>
     }
 });
 app.UseCors(CorsPolicy);
-app.UseRateLimiter();
 app.UseAuthentication();
+// After authentication, so the Backtest policy can partition by user
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");

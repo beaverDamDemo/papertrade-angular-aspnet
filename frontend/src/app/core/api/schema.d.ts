@@ -1047,6 +1047,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/strategies/backtest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BacktestRequestDto"];
+                    "text/json": components["schemas"]["BacktestRequestDto"];
+                    "application/*+json": components["schemas"]["BacktestRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BacktestResultDto"];
+                        "application/json": components["schemas"]["BacktestResultDto"];
+                        "text/json": components["schemas"]["BacktestResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1123,12 +1188,70 @@ export interface components {
             /** Format: int32 */
             weeks: number;
         };
+        AllocationDto: {
+            symbol: string;
+            /** Format: double */
+            weight: number;
+        };
         /** @enum {string} */
         AssetClass: "Equity" | "Bond" | "Commodity" | "RealEstate";
         AuthResponseDto: {
             token: string;
             username: string;
             role: string;
+        };
+        BacktestPointDto: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            invested: number;
+        };
+        BacktestRequestDto: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            scenarios: components["schemas"]["BacktestScenarioDto"][];
+        };
+        BacktestResultDto: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            scenarios: components["schemas"]["ScenarioResultDto"][];
+        };
+        BacktestScenarioDto: {
+            name: string;
+            /** Format: double */
+            initialAmount: number;
+            /** Format: double */
+            monthlyContribution: number;
+            allocation: components["schemas"]["AllocationDto"][];
+            rebalance: components["schemas"]["RebalanceFrequency"];
+            /** Format: double */
+            feePerTrade: number;
+            /** Format: double */
+            annualFeePercent: number;
+        };
+        BacktestSummaryDto: {
+            /** Format: double */
+            finalValue: number;
+            /** Format: double */
+            totalInvested: number;
+            /** Format: double */
+            totalReturn: number;
+            /** Format: double */
+            cagr?: number | null;
+            /** Format: double */
+            maxDrawdown: number;
+            /** Format: double */
+            totalTradeFees: number;
+            /** Format: double */
+            totalFundFees: number;
+            /** Format: int32 */
+            tradeCount: number;
         };
         CreateSimulationDto: {
             name: string;
@@ -1234,12 +1357,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @enum {string} */
+        RebalanceFrequency: "None" | "Quarterly" | "Yearly";
         RegisterDto: {
             /** Format: email */
             email: string;
             password: string;
             confirmPassword: string;
             username: string;
+        };
+        ScenarioResultDto: {
+            name: string;
+            series: components["schemas"]["BacktestPointDto"][];
+            summary: components["schemas"]["BacktestSummaryDto"];
         };
         SimulationDto: {
             /** Format: int32 */
