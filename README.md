@@ -15,7 +15,8 @@
 | ETF trading API: buy/sell, portfolio and profit/loss, transaction history, value history | done |
 | Time machine: replay the market from a past date (e.g. 2008) week by week | planned |
 | Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | planned |
-| Angular frontend | planned |
+| Angular frontend foundation: shell, routing, auth (login/register), error handling | done |
+| Angular feature pages: market, portfolio, time machine, strategies, admin | planned |
 
 ## Repository structure
 

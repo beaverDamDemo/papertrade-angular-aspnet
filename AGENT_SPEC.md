@@ -568,13 +568,22 @@ action when stopping.
 - [x] M3.2 TradeCalculator + 20 unit tests (commit 70d72b0)
 - [x] M3.3 TradingService/PortfolioService/PortfolioController + integration tests (commit b58cd65)
 - [x] M3.4 Value history (PortfolioHistoryCalculator) + tests, 70 backend tests; all M3 endpoints smoke-tested on
-  postgres:17; types regenerated; M3 pushed
+  postgres:17; types regenerated; M3 pushed (commit 6cf6d35)
+- [x] M4.1 Shell (toolbar, responsive drawer, footer), lazy placeholder routes with titles, ng2-charts 11 +
+  chart.js 4.6 (commit acf230f)
+- [x] M4.2 AuthService, interceptor, guards, login/register pages, ProblemDetails helpers; 38 frontend tests
+  (commit d6de3d0)
+- [x] M4.3 Verified against the running backend (in-memory) with curl + `ng serve`, no browser available:
+  CORS preflights from http://localhost:4200 for /auth/register (content-type) and /portfolio (authorization)
+  answer 204 with the origin allowed; register 200 with token/username/role; duplicate email 400
+  `errors.Email`; wrong password 401 "Invalid credentials."; login 200; /auth/profile and /portfolio 200 with
+  the token; `ng serve` serves /login, /register, /portfolio (SPA fallback). M4 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M4.1.
+Start M5.1.
 
 ---
 
@@ -614,3 +623,13 @@ One line each: date, decision, reason.
 - 2026-12-20: `ValuePointDto.Invested` = cost basis of holdings (quantity × average cost, buy fees included).
 - 2026-12-20: Live history starts at the first trade's price week, so it is a single point until new weekly
   prices are imported.
+- 2026-12-20: The API's JWT uses full .NET claim URIs (`http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name`
+  etc.); `core/auth/jwt.ts` decodes those keys.
+- 2026-12-20: Initial bundle warning budget raised 500 kB → 800 kB: `provideCharts(withDefaultRegisterables())`
+  in app.config (as specified) puts Chart.js in the initial bundle (768 kB raw / 185 kB transferred after M4).
+  The 1 MB error budget is unchanged.
+- 2026-12-20: Errors are shown by the page, not a global interceptor: forms map validation errors to fields
+  (`applyServerErrors`), everything else goes to the snackbar via `Notifier.error`. This avoids showing the
+  same error twice.
+- 2026-12-20: The interceptor logs out on 401 only if it sent a token (a failed login is also a 401).
+  `returnUrl` must be an in-app path, which blocks open redirects.
