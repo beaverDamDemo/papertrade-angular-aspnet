@@ -577,13 +577,17 @@ action when stopping.
   CORS preflights from http://localhost:4200 for /auth/register (content-type) and /portfolio (authorization)
   answer 204 with the origin allowed; register 200 with token/username/role; duplicate email 400
   `errors.Email`; wrong password 401 "Invalid credentials."; login 200; /auth/profile and /portfolio 200 with
-  the token; `ng serve` serves /login, /register, /portfolio (SPA fallback). M4 pushed
+  the token; `ng serve` serves /login, /register, /portfolio (SPA fallback). M4 pushed (commit 6660c52)
+- [x] M5.1 Market list (sortable/filterable EtfTable) and ETF detail with 1Y/5Y/10Y/Max chart (commit ec68d7d)
+- [x] M5.2 Trade dialog with live preview; `tradeFee` added to PortfolioDto (commit 3f64ddd)
+- [x] M5.3 Portfolio page (cards, history, allocation, holdings, recent trades, reset) and trade history page;
+  62 frontend tests (commit ec9f6dc); M5 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M5.1.
+Start M6.1.
 
 ---
 
@@ -625,11 +629,17 @@ One line each: date, decision, reason.
   prices are imported.
 - 2026-12-20: The API's JWT uses full .NET claim URIs (`http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name`
   etc.); `core/auth/jwt.ts` decodes those keys.
-- 2026-12-20: Initial bundle warning budget raised 500 kB → 800 kB: `provideCharts(withDefaultRegisterables())`
-  in app.config (as specified) puts Chart.js in the initial bundle (768 kB raw / 185 kB transferred after M4).
-  The 1 MB error budget is unchanged.
+- 2026-12-20: Chart.js is registered by the chart wrapper components (`providers: [chartProviders]` in
+  `shared/charts`), not in app.config as section 6 says: in app.config it made the initial bundle 861 kB; now
+  Chart.js loads with chart pages and the initial bundle is ~650 kB raw / ~148 kB transferred. Initial warning
+  budget is 800 kB (the Material shell alone is over the original 500 kB); the 1 MB error budget is unchanged.
 - 2026-12-20: Errors are shown by the page, not a global interceptor: forms map validation errors to fields
   (`applyServerErrors`), everything else goes to the snackbar via `Notifier.error`. This avoids showing the
   same error twice.
 - 2026-12-20: The interceptor logs out on 401 only if it sent a token (a failed login is also a 401).
   `returnUrl` must be an in-app path, which blocks open redirects.
+- 2026-12-20: `PortfolioDto.tradeFee` added so the trade dialog's preview uses the configured fee.
+- 2026-12-20: Unit tests run with `src/test-setup.ts`, which makes canvas report no 2D context in jsdom; chart
+  wrappers then render a text fallback (no Chart.js in component tests).
+- 2026-12-20: Page tests start requests with `TestBed.tick()` and flush them before `whenStable()`, because
+  `whenStable()` waits for pending HTTP requests.
