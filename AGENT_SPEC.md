@@ -588,13 +588,19 @@ action when stopping.
   (2007-10-08 crisis run: −21.1% after 52 weeks); types regenerated (commit 3883e6a)
 - [x] M6.2 Time machine list + create dialog (presets, datepicker limited to 2006-01-02…latest−4 weeks) and
   simulation page (current week header, +1w/+1m/+3m/+1y, finished banner, Market/Portfolio/Trades tabs reusing
-  EtfTable, PortfolioView, TradesTable and the trade dialog); 75 frontend tests; no browser check; M6 pushed
+  EtfTable, PortfolioView, TradesTable and the trade dialog); 75 frontend tests; no browser check; M6 pushed (commit a345dca)
+- [x] M7.1 BacktestEngine + 15 unit tests on fake series (commit 583175b)
+- [x] M7.2 `POST /strategies/backtest`, `Backtest` rate limit (30/min per user) + integration tests, 112 backend
+  tests; checked on postgres:17 (2008–2018 lump sum 60/40: CAGR 7.4%, max drawdown −31.7%, 0.27 s); types
+  regenerated (commit 6bc1443)
+- [x] M7.3 Strategy simulator page (period, up to 4 scenarios with allocation rows, preset, chart with optional
+  dashed invested lines, summary table); 86 frontend tests; M7 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M7.1.
+Start M8.1.
 
 ---
 
@@ -657,3 +663,12 @@ One line each: date, decision, reason.
   for a week the simulation has already left (it advanced in between) is a 409, not a trade at a stale price.
 - 2026-12-20: A simulation stays tradable after it reaches the latest prices; "finished" only stops advancing.
 - 2026-12-20: `PortfolioView` gained `resettable` (simulations have no reset; they are deleted instead).
+- 2026-12-20: Backtest timing: the start week counts as the first week of its month (it gets a contribution);
+  rebalancing never happens on the start week. Fractional shares keep full decimal precision (no 6-dp rounding)
+  and money is rounded only in the output. Rebalance trades under max($1, fee per trade) are skipped.
+- 2026-12-20: `maxDrawdown` is returned as a negative fraction (−0.32 = −32%) so the UI shows it as a loss;
+  `cagr` is null when the period has no length.
+- 2026-12-20: The rate limiter moved after `UseAuthentication` so the Backtest policy can partition by user id
+  (falls back to IP). The Auth policy is per IP and unaffected.
+- 2026-12-20: Strategy weights are edited in percent and sent as fractions; the form checks the 100% ± 0.1 sum
+  and duplicates before sending. Server errors keyed `Scenarios[i].…` show under that scenario's card.

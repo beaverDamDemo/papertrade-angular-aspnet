@@ -1,0 +1,103 @@
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+}
+
+.period mat-form-field {
+  width: 180px;
+}
+
+.scenarios {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  margin-top: 8px;
+}
+
+.scenario mat-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.wide {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.row mat-form-field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.allocation {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  padding: 8px 12px 4px;
+  margin: 0 0 16px;
+}
+
+.allocation legend {
+  padding: 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.allocation-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.allocation-row .symbol {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.allocation-row .weight {
+  flex: 0 0 96px;
+}
+
+.allocation-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+
+.form-error {
+  color: var(--mat-sys-error);
+}
+
+.results {
+  margin-top: 24px;
+}
+
+.results mat-checkbox {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.small {
+  font-size: 0.85rem;
+}

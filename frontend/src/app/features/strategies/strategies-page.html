@@ -1,0 +1,228 @@
+<h1>Strategy simulator</h1>
+<p class="muted">
+  Compare up to {{ maxScenarios }} investment plans over the same past period: lump sum or monthly, any mix of ETFs,
+  rebalancing and fees.
+</p>
+
+<form [formGroup]="form" (ngSubmit)="run()" novalidate>
+  <section class="period" aria-label="Period">
+    <mat-form-field>
+      <mat-label>Start</mat-label>
+      <input matInput formControlName="startDate" [matDatepicker]="startPicker" [min]="minDate" [max]="maxDate" />
+      <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+      <mat-datepicker #startPicker startView="multi-year" />
+      @if (form.controls.startDate.invalid) {
+        <mat-error>Choose a start date from 2000 on.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>End</mat-label>
+      <input matInput formControlName="endDate" [matDatepicker]="endPicker" [min]="minDate" [max]="maxDate" />
+      <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+      <mat-datepicker #endPicker startView="multi-year" />
+      @if (form.controls.endDate.invalid) {
+        <mat-error>Choose an end date up to today.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="applyPreset()">
+      <mat-icon>auto_awesome</mat-icon> Lump sum vs monthly, 60/40
+    </button>
+  </section>
+
+  @for (message of serverErrors().general; track message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <div class="scenarios" formArrayName="scenarios">
+    @for (scenario of scenarios.controls; track scenario; let i = $index) {
+      <mat-card appearance="outlined" [formGroupName]="i" class="scenario">
+        <mat-card-header>
+          <mat-card-title>Scenario {{ i + 1 }}</mat-card-title>
+          @if (scenarios.length > 1) {
+            <button mat-icon-button type="button" class="remove" (click)="removeScenario(i)" [attr.aria-label]="'Remove scenario ' + (i + 1)">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-card-header>
+        <mat-card-content>
+          <mat-form-field class="wide">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name" maxlength="60" autocomplete="off" />
+            @if (scenario.controls.name.invalid) {
+              <mat-error>Give the scenario a name.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="row">
+            <mat-form-field>
+              <mat-label>Initial amount</mat-label>
+              <span matTextPrefix>$&nbsp;</span>
+              <input matInput type="number" formControlName="initialAmount" min="0" />
+              @if (scenario.controls.initialAmount.invalid) {
+                <mat-error>Enter 0 or more.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Monthly contribution</mat-label>
+              <span matTextPrefix>$&nbsp;</span>
+              <input matInput type="number" formControlName="monthlyContribution" min="0" />
+              @if (scenario.controls.monthlyContribution.invalid) {
+                <mat-error>Enter 0 or more.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          @if (scenario.hasError('noMoney') && scenario.touched) {
+            <p class="form-error">Enter an initial amount or a monthly contribution.</p>
+          }
+
+          <fieldset formArrayName="allocation" class="allocation">
+            <legend>Allocation</legend>
+            @for (row of scenario.controls.allocation.controls; track row; let j = $index) {
+              <div class="allocation-row" [formGroupName]="j">
+                <mat-form-field class="symbol">
+                  <mat-label>ETF</mat-label>
+                  <mat-select formControlName="symbol">
+                    @for (etf of etfs.value() ?? []; track etf.symbol) {
+                      <mat-option [value]="etf.symbol">{{ etf.symbol }} · {{ etf.name }}</mat-option>
+                    }
+                  </mat-select>
+                  @if (row.controls.symbol.invalid) {
+                    <mat-error>Choose an ETF.</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field class="weight">
+                  <mat-label>Weight</mat-label>
+                  <input matInput type="number" formControlName="weight" min="0" max="100" />
+                  <span matTextSuffix>%</span>
+                </mat-form-field>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="removeAllocation(scenario, j)"
+                  [disabled]="scenario.controls.allocation.length === 1"
+                  [attr.aria-label]="'Remove ETF ' + (j + 1)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            }
+            <div class="allocation-foot">
+              <button mat-button type="button" (click)="addAllocation(scenario)" [disabled]="scenario.controls.allocation.length >= maxAllocations">
+                <mat-icon>add</mat-icon> Add ETF
+              </button>
+              @let total = weightTotal(scenario);
+              <span [class.form-error]="scenario.controls.allocation.hasError('weightSum')">
+                Total {{ total | number: '1.0-2' }}%
+                @if (scenario.controls.allocation.hasError('weightSum')) { (must be 100%) }
+              </span>
+            </div>
+            @if (scenario.controls.allocation.getError('duplicate'); as duplicate) {
+              <p class="form-error">{{ duplicate.symbol }} is listed more than once.</p>
+            }
+          </fieldset>
+
+          <div class="row">
+            <mat-form-field>
+              <mat-label>Rebalance</mat-label>
+              <mat-select formControlName="rebalance">
+                @for (option of rebalanceOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Fee per trade</mat-label>
+              <span matTextPrefix>$&nbsp;</span>
+              <input matInput type="number" formControlName="feePerTrade" min="0" max="50" />
+              @if (scenario.controls.feePerTrade.invalid) {
+                <mat-error>0 to 50.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Fund fee per year</mat-label>
+              <input matInput type="number" formControlName="annualFeePercent" min="0" max="3" step="0.01" />
+              <span matTextSuffix>%</span>
+              @if (scenario.controls.annualFeePercent.invalid) {
+                <mat-error>0% to 3%.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          @for (message of serverErrors().scenarios[i] ?? []; track message) {
+            <p class="form-error" role="alert">{{ message }}</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+
+  <div class="actions">
+    <button mat-button type="button" (click)="addScenario()" [disabled]="scenarios.length >= maxScenarios">
+      <mat-icon>add</mat-icon> Add scenario
+    </button>
+    <button mat-flat-button type="submit" [disabled]="running()">
+      <mat-icon>play_arrow</mat-icon> Run
+    </button>
+  </div>
+  @if (running()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</form>
+
+@if (result(); as r) {
+  <section class="results" aria-labelledby="results-title">
+    <h2 id="results-title">Results: {{ r.startDate | date: 'mediumDate' }} to {{ r.endDate | date: 'mediumDate' }}</h2>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <mat-checkbox [checked]="showInvested()" (change)="showInvested.set($event.checked)">Show money invested</mat-checkbox>
+        <app-line-chart [labels]="chartLabels()" [series]="chartSeries()" ariaLabel="Value of each scenario per week" />
+      </mat-card-content>
+    </mat-card>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="r.scenarios">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Scenario</th>
+          <td mat-cell *matCellDef="let s"><strong>{{ s.name }}</strong></td>
+        </ng-container>
+        <ng-container matColumnDef="finalValue">
+          <th mat-header-cell *matHeaderCellDef class="num">Final value</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.summary.finalValue | currency: 'USD' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totalInvested">
+          <th mat-header-cell *matHeaderCellDef class="num">Invested</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.summary.totalInvested | currency: 'USD' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totalReturn">
+          <th mat-header-cell *matHeaderCellDef class="num">Total return</th>
+          <td mat-cell *matCellDef="let s" class="num"><app-signed-value [value]="s.summary.totalReturn" format="percent" /></td>
+        </ng-container>
+        <ng-container matColumnDef="cagr">
+          <th mat-header-cell *matHeaderCellDef class="num"><abbr title="Compound annual growth rate, time-weighted">CAGR</abbr></th>
+          <td mat-cell *matCellDef="let s" class="num"><app-signed-value [value]="s.summary.cagr" format="percent" /></td>
+        </ng-container>
+        <ng-container matColumnDef="maxDrawdown">
+          <th mat-header-cell *matHeaderCellDef class="num">Max drawdown</th>
+          <td mat-cell *matCellDef="let s" class="num"><app-signed-value [value]="s.summary.maxDrawdown" format="percent" /></td>
+        </ng-container>
+        <ng-container matColumnDef="fees">
+          <th mat-header-cell *matHeaderCellDef class="num">Fees (trade + fund)</th>
+          <td mat-cell *matCellDef="let s" class="num">
+            {{ s.summary.totalTradeFees | currency: 'USD' }} + {{ s.summary.totalFundFees | currency: 'USD' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="tradeCount">
+          <th mat-header-cell *matHeaderCellDef class="num">Trades</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.summary.tradeCount }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="summaryColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: summaryColumns"></tr>
+      </table>
+    </div>
+    <p class="muted small">
+      Total return compares the final value with all money put in. CAGR and max drawdown are time-weighted, so
+      contributions do not count as growth. Past performance does not predict future results.
+    </p>
+  </section>
+}

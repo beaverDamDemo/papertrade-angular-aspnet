@@ -8,6 +8,8 @@ export interface LineSeries {
   values: (number | null)[];
   /** Dashed, e.g. for "invested" reference lines. */
   dashed?: boolean;
+  /** Index into CHART_COLORS; defaults to the series position. Lets related lines share a colour. */
+  color?: number;
 }
 
 /** A line chart over dates (category axis). Values are USD unless `money` is false. */
@@ -42,8 +44,8 @@ export class LineChart {
     datasets: this.series().map((s, i) => ({
       label: s.label,
       data: s.values,
-      borderColor: CHART_COLORS[i % CHART_COLORS.length],
-      backgroundColor: CHART_COLORS[i % CHART_COLORS.length],
+      borderColor: CHART_COLORS[(s.color ?? i) % CHART_COLORS.length],
+      backgroundColor: CHART_COLORS[(s.color ?? i) % CHART_COLORS.length],
       borderWidth: 2,
       borderDash: s.dashed ? [6, 4] : [],
       pointRadius: 0,
