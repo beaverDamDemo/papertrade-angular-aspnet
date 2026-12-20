@@ -605,13 +605,16 @@ action when stopping.
   production example config with placeholders; publish and idempotent migration script verified locally
   (commit b6aae4b)
 - [x] M8.4 `.github/workflows/ci.yml`: backend (Release build with -warnaserror + tests, .NET 9) and frontend
-  (`npm ci`, build, tests, Node 24) jobs on push to master and on pull requests
+  (`npm ci`, build, tests, Node 24) jobs on push to master and on pull requests (commit 5898423)
+- [x] M8.5 README: features, status table (all done, deployment prepared), CI badge, screenshots placeholder,
+  local run, config table additions, deployment section; M8 pushed. **All milestones done.**
 
 ### Blockers
 (none)
 
 ### Next action
-Start M8.5.
+None in this spec. Open owner decisions before deploying: the production database (runasp.net PostgreSQL
+availability, see docs/DEPLOYMENT.md) and the hosting accounts.
 
 ---
 

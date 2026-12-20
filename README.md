@@ -6,17 +6,42 @@
 
 > Simulated trading for learning and demonstration only. Not financial advice.
 
+## Features
+
+- **Market:** 17 US-listed ETFs (stocks, bonds, real estate, gold, international) with weekly adjusted closes
+  since 2000. Sortable and filterable table, and a detail page with a 1Y/5Y/10Y/Max price chart and returns.
+- **Live portfolio:** start with $10,000 of virtual cash and buy or sell by shares or by dollar amount, with
+  fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, value
+  history, allocation, full trade history, and a reset button.
+- **Time machine:** start a separate portfolio at a past date (e.g. October 2007, before the 2008 crash) and step
+  the market forward by a week, a month, three months or a year, trading as you go. The API never returns
+  prices after the simulation's current week.
+- **Strategy simulator:** backtest up to four scenarios over any period, for example lump sum vs monthly
+  investing, different allocations, rebalancing schedules and fees. Shows a comparison chart and a summary
+  table (final value, CAGR, max drawdown, fees).
+- **Admin:** user list with delete, price data status per ETF, and an optional "download new weeks" refresh
+  from Yahoo Finance (at most once per 10 minutes).
+
 ## Status
+
+[![CI](https://github.com/beaverDamDemo/papertrade-angular-aspnet/actions/workflows/ci.yml/badge.svg)](https://github.com/beaverDamDemo/papertrade-angular-aspnet/actions/workflows/ci.yml)
 
 | Part | State |
 |---|---|
 | Backend foundation: auth (JWT), roles, rate limiting, ProblemDetails errors, health checks, migrations, WebSocket | done |
 | Market data: 17 ETFs, weekly adjusted closes since 2000, `/etfs` endpoints | done |
 | ETF trading API: buy/sell, portfolio and profit/loss, transaction history, value history | done |
-| Time machine: replay the market from a past date (e.g. 2008) week by week | planned |
-| Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | planned |
-| Angular frontend foundation: shell, routing, auth (login/register), error handling | done |
-| Angular feature pages: market, portfolio, time machine, strategies, admin | planned |
+| Time machine: replay the market from a past date week by week | done |
+| Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | done |
+| Angular app: market, portfolio, trade history, time machine, strategies, admin | done |
+| CI (GitHub Actions): backend and frontend build and tests | done |
+| Deployment (runasp.net + Vercel) | prepared, not deployed: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+
+## Screenshots
+
+_Screenshots will be added after the first deployment._
+
+<!-- e.g. docs/screenshots/portfolio.png, time-machine.png, strategies.png -->
 
 ## Repository structure
 
@@ -26,8 +51,16 @@ backend/
   PaperTrade.Api/        ASP.NET Core Web API
   PaperTrade.Api.Tests/  xUnit integration and unit tests
   tools/PaperTrade.PriceImporter/  downloads the price seed files
-frontend/                Angular app
+frontend/                Angular app (vercel.json, scripts/set-api-url.mjs for deployment)
+docs/DEPLOYMENT.md       hosting guide and production checklist
+.github/workflows/ci.yml CI
 ```
+
+## Running locally
+
+To try the app, start the backend and the frontend (sections below), open `http://localhost:4200` and create an
+account. For the Admin page, set `SeedAdmin:Email` and `SeedAdmin:Password` in `appsettings.Development.json`
+and sign in with them.
 
 ## Running the backend
 
@@ -71,7 +104,8 @@ cd frontend && npm run api:generate   # writes src/app/core/api/schema.d.ts
 
 Weekly adjusted closes (dividends reinvested) for 17 ETFs come from the Yahoo Finance chart API. They are
 downloaded once into `backend/PaperTrade.Api/Data/Seed/` (`etfs.json` + `prices/{SYMBOL}.csv`, committed) and
-loaded into the database at startup; the running app never calls Yahoo. To refresh the files:
+loaded into the database at startup. The running app never calls Yahoo, except when an admin clicks
+"Download new weeks" on the Admin page. To refresh the files:
 
 ```
 dotnet run --project backend/tools/PaperTrade.PriceImporter -- [--out <seedDir>] [SYMBOL ...]
@@ -98,6 +132,14 @@ Copy the `appsettings.Example*.json` files and fill them in, or use user-secrets
 | `Cors:AllowedOrigins` | per environment | frontend URLs; in Development an empty list allows any origin |
 | `RateLimiting:AuthPermitsPerMinute` | optional | login/register requests per IP per minute, default 10 |
 | `SeedAdmin:Email`, `SeedAdmin:Password`, `SeedAdmin:Username` | secret, optional | creates (or promotes) an Admin user at startup |
+| `Trading:StartingCash`, `Trading:TradeFee`, `Trading:MaxSimulationsPerUser` | `appsettings.json` | defaults 10000, 1.00, 5 |
+| `PriceRefresh:DelaySeconds` | optional | pause between ETFs during the admin price refresh, default 1 |
+
+## Deployment
+
+The backend targets runasp.net (IIS) and the frontend targets Vercel. Neither is deployed yet.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers publishing, the settings to configure, production migrations
+and a checklist.
 
 ## Database
 
