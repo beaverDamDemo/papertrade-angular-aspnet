@@ -1,0 +1,48 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav #drawer mode="over" [opened]="false" aria-label="Navigation">
+    <mat-nav-list>
+      @for (link of links; track link.path) {
+        <a
+          mat-list-item
+          [routerLink]="link.path"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [activated]="rla.isActive"
+          (click)="drawer.close()"
+        >
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <mat-toolbar class="toolbar">
+      @if (narrow()) {
+        <button mat-icon-button type="button" aria-label="Open navigation" (click)="drawer.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <a class="brand" routerLink="/">{{ appName }}</a>
+
+      @if (!narrow()) {
+        <nav class="links" aria-label="Main">
+          @for (link of links; track link.path) {
+            <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+          }
+        </nav>
+      }
+
+      <span class="spacer"></span>
+    </mat-toolbar>
+
+    <main class="page">
+      <router-outlet />
+    </main>
+
+    <footer class="footer">
+      Simulated trading for learning only. Not financial advice. Prices: weekly adjusted closes from Yahoo Finance.
+    </footer>
+  </mat-sidenav-content>
+</mat-sidenav-container>
