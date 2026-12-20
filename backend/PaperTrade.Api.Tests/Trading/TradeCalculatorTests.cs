@@ -123,7 +123,7 @@ public class TradeCalculatorTests
         var position = new Position(0m, 3m, 100m);
         var error = Reject(new(TradeSide.Sell, null, 1000m), 120m, position);
 
-        Assert.Equal("amount", error.Field);
+        Assert.Equal("Amount", error.Field);
         Assert.StartsWith("Insufficient shares", error.Message);
     }
 
@@ -132,7 +132,7 @@ public class TradeCalculatorTests
     {
         var error = Reject(new(TradeSide.Buy, 10m, null), 100m, new Position(1000m, 0m, 0m)); // costs 1001
 
-        Assert.Equal("quantity", error.Field);
+        Assert.Equal("Quantity", error.Field);
         Assert.StartsWith("Insufficient cash", error.Message);
     }
 
@@ -141,7 +141,7 @@ public class TradeCalculatorTests
     {
         var error = Reject(new(TradeSide.Sell, 3m, null), 100m, new Position(0m, 2m, 90m));
 
-        Assert.Equal("quantity", error.Field);
+        Assert.Equal("Quantity", error.Field);
         Assert.StartsWith("Insufficient shares", error.Message);
     }
 
@@ -182,7 +182,7 @@ public class TradeCalculatorTests
 
     [Fact]
     public void Quantity_rounding_to_zero_is_rejected() =>
-        Assert.Equal("quantity", Reject(new(TradeSide.Buy, 0.0000001m, null), 100m, Empty).Field);
+        Assert.Equal("Quantity", Reject(new(TradeSide.Buy, 0.0000001m, null), 100m, Empty).Field);
 
     [Theory]
     [InlineData(0)]
@@ -195,7 +195,7 @@ public class TradeCalculatorTests
     {
         var error = Reject(new(TradeSide.Buy, null, 1.99m), 100m, Empty);
 
-        Assert.Equal("amount", error.Field);
+        Assert.Equal("Amount", error.Field);
         Assert.Equal("Amount must be at least $2.00.", error.Message);
     }
 

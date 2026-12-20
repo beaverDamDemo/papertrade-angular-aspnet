@@ -9,7 +9,7 @@ namespace PaperTrade.Api.Services
     /// <summary>The portfolio's cash and its current position in the traded ETF.</summary>
     public record Position(decimal Cash, decimal HeldQuantity, decimal AverageCost);
 
-    /// <summary>A rule violation, keyed by the request field it belongs to ("quantity" or "amount").</summary>
+    /// <summary>A rule violation, keyed by the request field it belongs to ("Quantity" or "Amount").</summary>
     public record TradeError(string Field, string Message);
 
     /// <summary>The executed trade and the position after it.</summary>
@@ -35,8 +35,8 @@ namespace PaperTrade.Api.Services
     /// </summary>
     public static class TradeCalculator
     {
-        public const string QuantityField = "quantity";
-        public const string AmountField = "amount";
+        public const string QuantityField = "Quantity";
+        public const string AmountField = "Amount";
 
         /// <summary>Selling by amount may overshoot the holding by this much value (rounding of the shown value).</summary>
         private const decimal SellAllTolerance = 0.01m;
