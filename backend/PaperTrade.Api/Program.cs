@@ -22,18 +22,13 @@ builder.Services.AddOptions<JwtSettings>()
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
 // ---------- Database ----------
+// Migrations do not depend on this switch: dotnet-ef uses Data/DesignTimeDbContextFactory.cs.
 bool useInMemory = builder.Configuration.GetValue<bool>("UseInMemory");
-
-/*
- *
- * set useInMemory to false prior to running migrations
- *
- * *********************************************************/
-//useInMemory = false;
 if (useInMemory)
 {
+    var inMemoryName = builder.Configuration.GetValue("InMemoryDatabaseName", "PaperTradeDb")!;
     builder.Services.AddDbContext<PaperTradeDbContext>(options =>
-        options.UseInMemoryDatabase("PaperTradeDb"));
+        options.UseInMemoryDatabase(inMemoryName));
 
     Console.ForegroundColor = ConsoleColor.White;
     Console.BackgroundColor = ConsoleColor.DarkGreen;
@@ -43,9 +38,7 @@ else
 {
     var connectionString = builder.Configuration.GetConnectionString("PostgresConnection");
     builder.Services.AddDbContext<PaperTradeDbContext>(options =>
-        options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsHistoryTable(PaperTradeDbContext.MigrationsHistoryTable))
-            .UseSnakeCaseNamingConvention());
+        PaperTradeDbContext.ConfigureNpgsql(options, connectionString));
 
     Console.ForegroundColor = ConsoleColor.Black;
     Console.BackgroundColor = ConsoleColor.Red;

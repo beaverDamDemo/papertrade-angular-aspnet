@@ -16,6 +16,11 @@ namespace PaperTrade.Api.Data
         {
         }
 
+        /// <summary>PostgreSQL setup shared by Program.cs and the design-time factory used by dotnet-ef.</summary>
+        public static void ConfigureNpgsql(DbContextOptionsBuilder options, string? connectionString) =>
+            options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable))
+                .UseSnakeCaseNamingConvention();
+
         public DbSet<User> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
