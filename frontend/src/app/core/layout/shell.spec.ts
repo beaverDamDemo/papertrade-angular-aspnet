@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TOKEN_STORAGE_KEY } from '../auth/auth.service';
 import { makeTestToken } from '../auth/testing';
+import { LoadingTracker } from './loading';
 import { Shell } from './shell';
 
 describe('Shell', () => {
@@ -39,5 +41,19 @@ describe('Shell', () => {
   it('adds the Admin link for admins', async () => {
     const el = await render(makeTestToken({ role: 'Admin' }));
     expect(navText(el)).toContain('Admin');
+  });
+
+  it('shows the progress bar while requests run', async () => {
+    const el = await render(null);
+    const tracker = TestBed.inject(LoadingTracker);
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
+
+    tracker.start();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+
+    tracker.stop();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
   });
 });

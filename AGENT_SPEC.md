@@ -597,13 +597,16 @@ action when stopping.
   dashed invested lines, summary table); 86 frontend tests; M7 pushed
 - [x] M8.1 `/admin/prices/status` + `/admin/prices/refresh` (PriceRefresh limit, once per 10 min app-wide), typed
   `/users`, admins cannot delete themselves; admin page (users with delete, price status, refresh); 117 backend
-  and 91 frontend tests
+  and 91 frontend tests (commit 6e02061)
+- [x] M8.2 Global loading bar under the toolbar (`loadingInterceptor` + `LoadingTracker`, fixed 4px slot in a
+  sticky header). Audit found titles, empty states, dialog focus, keyboard rows, number formats and 375px
+  layouts (tables scroll, grids ≤ 280px) already in place; 94 frontend tests
 
 ### Blockers
 (none)
 
 ### Next action
-Start M8.2.
+Start M8.3.
 
 ---
 
@@ -680,3 +683,5 @@ One line each: date, decision, reason.
   the stored latest week; stored weeks are never rewritten.
 - 2026-12-20: `UseRateLimiter` moved after `UseAuthorization`, so a non-admin gets 403 and cannot spend the
   app-wide PriceRefresh permit.
+- 2026-12-20: Pages keep their own inline progress bars next to their content; the global bar under the toolbar
+  shows any request in flight, as section 11 asks.

@@ -5,11 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { LoadingTracker } from './loading';
 import { APP_NAME } from './page-title-strategy';
 
 export interface NavLink {
@@ -32,12 +34,14 @@ export interface NavLink {
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    MatProgressBarModule,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell {
   protected readonly appName = APP_NAME;
+  protected readonly loading = inject(LoadingTracker);
 
   /** Below this width the nav links move into the drawer. */
   static readonly narrowQuery = '(max-width: 959.98px)';

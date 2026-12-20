@@ -8,12 +8,20 @@
   min-height: 100vh;
 }
 
-.toolbar {
+.top {
   position: sticky;
   top: 0;
   z-index: 2;
+}
+
+.toolbar {
   gap: 8px;
   background: var(--mat-sys-surface-container);
+}
+
+// Fixed height, so the page does not jump when the bar appears
+.loading-slot {
+  height: 4px;
 }
 
 .brand {

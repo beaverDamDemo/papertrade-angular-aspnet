@@ -18,48 +18,61 @@
   </mat-sidenav>
 
   <mat-sidenav-content class="content">
-    <mat-toolbar class="toolbar">
-      @if (narrow() && links().length) {
-        <button mat-icon-button type="button" aria-label="Open navigation" (click)="drawer.toggle()">
-          <mat-icon>menu</mat-icon>
-        </button>
-      }
-      <a class="brand" routerLink="/">{{ appName }}</a>
-
-      @if (!narrow() && links().length) {
-        <nav class="links" aria-label="Main">
-          @for (link of links(); track link.path) {
-            <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
-          }
-        </nav>
-      }
-
-      <span class="spacer"></span>
-
-      @if (auth.user(); as user) {
-        <button mat-button type="button" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
-          <mat-icon>account_circle</mat-icon>
-          <span class="username">{{ user.name }}</span>
-        </button>
-        <mat-menu #userMenu="matMenu" xPosition="before">
-          <div class="menu-email" mat-menu-item disabled>{{ user.email }}</div>
-          <button mat-menu-item type="button" (click)="auth.logout()">
-            <mat-icon>logout</mat-icon>
-            <span>Sign out</span>
+    <header class="top">
+      <mat-toolbar class="toolbar">
+        @if (narrow() && links().length) {
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Open navigation"
+            (click)="drawer.toggle()"
+          >
+            <mat-icon>menu</mat-icon>
           </button>
-        </mat-menu>
-      } @else {
-        <a mat-button routerLink="/login">Sign in</a>
-        <a mat-flat-button routerLink="/register" class="register">Create account</a>
-      }
-    </mat-toolbar>
+        }
+        <a class="brand" routerLink="/">{{ appName }}</a>
+
+        @if (!narrow() && links().length) {
+          <nav class="links" aria-label="Main">
+            @for (link of links(); track link.path) {
+              <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+            }
+          </nav>
+        }
+
+        <span class="spacer"></span>
+
+        @if (auth.user(); as user) {
+          <button mat-button type="button" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+            <mat-icon>account_circle</mat-icon>
+            <span class="username">{{ user.name }}</span>
+          </button>
+          <mat-menu #userMenu="matMenu" xPosition="before">
+            <div class="menu-email" mat-menu-item disabled>{{ user.email }}</div>
+            <button mat-menu-item type="button" (click)="auth.logout()">
+              <mat-icon>logout</mat-icon>
+              <span>Sign out</span>
+            </button>
+          </mat-menu>
+        } @else {
+          <a mat-button routerLink="/login">Sign in</a>
+          <a mat-flat-button routerLink="/register" class="register">Create account</a>
+        }
+      </mat-toolbar>
+      <div class="loading-slot">
+        @if (loading.loading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading" />
+        }
+      </div>
+    </header>
 
     <main class="page">
       <router-outlet />
     </main>
 
     <footer class="footer">
-      Simulated trading for learning only. Not financial advice. Prices: weekly adjusted closes from Yahoo Finance.
+      Simulated trading for learning only. Not financial advice. Prices: weekly adjusted closes from
+      Yahoo Finance.
     </footer>
   </mat-sidenav-content>
 </mat-sidenav-container>
