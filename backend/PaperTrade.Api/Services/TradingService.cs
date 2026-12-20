@@ -129,6 +129,9 @@ namespace PaperTrade.Api.Services
                 .SingleOrDefaultAsync(p => p.Id == portfolioId, ct);
             if (portfolio == null)
                 return ServiceError.NotFound("Portfolio not found.");
+            // A simulation that advanced since the caller read its date must not trade at the old week's price
+            if (exactDate.HasValue && portfolio.Kind == PortfolioKind.TimeMachine && portfolio.CurrentDate != exactDate)
+                return ServiceError.Conflict("The simulation moved to another week, please retry.");
 
             var holding = portfolio.Holdings.SingleOrDefault(h => h.EtfId == etf.Id);
             var calculation = TradeCalculator.Calculate(

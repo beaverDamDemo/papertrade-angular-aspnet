@@ -62,6 +62,7 @@ builder.Services.AddControllers()
 builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddScoped<ITradingService, TradingService>();
+builder.Services.AddScoped<ISimulationService, SimulationService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");

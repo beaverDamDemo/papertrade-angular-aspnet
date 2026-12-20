@@ -27,3 +27,6 @@ export type TradeDto = Schemas['TradeDto'];
 export type TradeResultDto = Schemas['TradeResultDto'];
 export type TradePage = Schemas['TradeDtoPagedResult'];
 export type ValuePointDto = Schemas['ValuePointDto'];
+export type SimulationDto = Schemas['SimulationDto'];
+export type SimulationSummaryDto = Schemas['SimulationSummaryDto'];
+export type CreateSimulationDto = Schemas['CreateSimulationDto'];
