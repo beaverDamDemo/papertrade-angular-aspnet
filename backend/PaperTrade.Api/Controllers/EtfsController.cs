@@ -20,6 +20,7 @@ namespace PaperTrade.Api.Controllers
             Ok(await _market.GetEtfsAsync(ct: ct));
 
         [HttpGet("{symbol}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EtfDetailDto>> GetEtf(string symbol, CancellationToken ct)
         {
@@ -29,6 +30,7 @@ namespace PaperTrade.Api.Controllers
 
         /// <summary>Weekly prices from <paramref name="from"/> to <paramref name="to"/>; default the last 5 years.</summary>
         [HttpGet("{symbol}/prices")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<IReadOnlyList<PricePointDto>>> GetPrices(

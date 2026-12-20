@@ -11,7 +11,8 @@
 | Part | State |
 |---|---|
 | Backend foundation: auth (JWT), roles, rate limiting, ProblemDetails errors, health checks, migrations, WebSocket | done |
-| ETF trading: ETF list, buy/sell, portfolio and profit/loss, transaction history | planned |
+| Market data: 17 ETFs, weekly adjusted closes since 2000, `/etfs` endpoints | done |
+| ETF trading: buy/sell, portfolio and profit/loss, transaction history | planned |
 | Time machine: replay the market from a past date (e.g. 2008) week by week | planned |
 | Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | planned |
 | Angular frontend | planned |
@@ -23,6 +24,7 @@ backend/
   PaperTrade.sln
   PaperTrade.Api/        ASP.NET Core Web API
   PaperTrade.Api.Tests/  xUnit integration and unit tests
+  tools/PaperTrade.PriceImporter/  downloads the price seed files
 frontend/                Angular app
 ```
 
@@ -63,6 +65,21 @@ TypeScript API types are generated from the backend's Swagger document. With the
 ```
 cd frontend && npm run api:generate   # writes src/app/core/api/schema.d.ts
 ```
+
+## Price data
+
+Weekly adjusted closes (dividends reinvested) for 17 ETFs come from the Yahoo Finance chart API. They are
+downloaded once into `backend/PaperTrade.Api/Data/Seed/` (`etfs.json` + `prices/{SYMBOL}.csv`, committed) and
+loaded into the database at startup; the running app never calls Yahoo. To refresh the files:
+
+```
+dotnet run --project backend/tools/PaperTrade.PriceImporter -- [--out <seedDir>] [SYMBOL ...]
+```
+
+If antivirus software blocks the freshly built `.exe` from overwriting files (Avast's Ransomware Shield does),
+run the DLL through the dotnet host instead:
+`dotnet build backend/tools/PaperTrade.PriceImporter && dotnet backend/tools/PaperTrade.PriceImporter/bin/Debug/net9.0/PaperTrade.PriceImporter.dll`.
+Restart the API afterwards: it adds only weeks newer than those already stored.
 
 ## Configuration
 

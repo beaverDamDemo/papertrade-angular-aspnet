@@ -558,13 +558,17 @@ action when stopping.
 - [x] M1.2 Design-time DbContext factory, verified on Docker postgres:17 (commit 870ebb0)
 - [x] M1.3 Backend test project, auth + /users tests (commit 21995f9)
 - [x] M1.4 TreatWarningsAsErrors in both csproj; there were no warnings to fix (commit cb22c56)
-- [x] M1.5 README and CLAUDE.md commands; M1 pushed
+- [x] M1.5 README and CLAUDE.md commands; M1 pushed (commit 1537c08)
+- [x] M2.1 Price importer + 17 CSVs, 22,182 weekly rows ending 2026-12-07 (commit cee49d8)
+- [x] M2.2 Etf/EtfPrice + migration `AddEtfPrices` + PriceSeeder; verified on postgres:17 (commit d55bdaa)
+- [x] M2.3 MarketService/MarketCalculator + `/etfs` endpoints + tests, 24 backend tests (commit 1d1ca08)
+- [x] M2.4 Frontend API types regenerated with market aliases; M2 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M2.1.
+Start M3.1.
 
 ---
 
@@ -579,3 +583,17 @@ One line each: date, decision, reason.
 - 2026-12-20: Old `InitialCreate` deleted and regenerated without the Todo table: no production database exists.
 - 2026-12-20: `InMemoryDatabaseName` config key (default `PaperTradeDb`) so each test class gets its own
   in-memory database; tests run in environment `Testing` so `appsettings.Development.json` is not loaded.
+- 2026-12-20: Importer uses period1 = 2000-01-03 (a Monday): Yahoo aligns weekly bars to period1's weekday, and
+  2000-01-01 gave Saturday dates.
+- 2026-12-20: Bar dates are converted with the exchange time zone (`meta.exchangeTimezoneName`), not
+  `meta.gmtoffset`: gmtoffset is today's offset and turned summer (EDT) weeks into Sundays.
+- 2026-12-20: Yahoo `longName`s used as fund names (several now start with "State Street", e.g. "State Street
+  SPDR S&P 500 ETF Trust"; VTI is "Vanguard Morningstar Total Stock Market ETF").
+- 2026-12-20: Re-running the importer changes some 4th decimals: Yahoo's adjusted closes carry float noise.
+- 2026-12-20: Avast Ransomware Shield blocks the freshly built importer `.exe` from overwriting files in
+  Documents; run `dotnet <dll>` instead (README). New files were not blocked.
+- 2026-12-20: Changes and returns in market DTOs are fractions (0.05 = 5 %), matching Angular's percent pipe.
+- 2026-12-20: Swagger: `RequiredNonNullableSchemaFilter` marks non-nullable properties required, so generated TS
+  fields are not all optional. Actions with any `[ProducesResponseType]` also need an explicit
+  `[ProducesResponseType(StatusCodes.Status200OK)]`, or the success type disappears from the schema.
+- 2026-12-20: Seed files are copied to build output, so the test project's API also seeds the real 17 ETFs.

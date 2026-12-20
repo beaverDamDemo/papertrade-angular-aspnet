@@ -7,3 +7,9 @@ export type ApiPaths = paths;
 
 export type UserDto = Schemas['UserDto'];
 export type RegisterDto = Schemas['RegisterDto'];
+
+// Market
+export type AssetClass = Schemas['AssetClass'];
+export type EtfSummaryDto = Schemas['EtfSummaryDto'];
+export type EtfDetailDto = Schemas['EtfDetailDto'];
+export type PricePointDto = Schemas['PricePointDto'];

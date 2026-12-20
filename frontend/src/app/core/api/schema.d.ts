@@ -115,6 +115,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/etfs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EtfSummaryDto"][];
+                        "application/json": components["schemas"]["EtfSummaryDto"][];
+                        "text/json": components["schemas"]["EtfSummaryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etfs/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    symbol: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EtfDetailDto"];
+                        "application/json": components["schemas"]["EtfDetailDto"];
+                        "text/json": components["schemas"]["EtfDetailDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etfs/{symbol}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    symbol: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PricePointDto"][];
+                        "application/json": components["schemas"]["PricePointDto"][];
+                        "text/json": components["schemas"]["PricePointDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -224,6 +375,62 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AssetClass: "Equity" | "Bond" | "Commodity" | "RealEstate";
+        EtfDetailDto: {
+            symbol: string;
+            name: string;
+            assetClass: components["schemas"]["AssetClass"];
+            region: string;
+            /** Format: double */
+            latestPrice: number;
+            /** Format: date */
+            latestDate: string;
+            /** Format: double */
+            change1W?: number | null;
+            /** Format: double */
+            change1Y?: number | null;
+            /** Format: date */
+            firstPriceDate: string;
+            /** Format: double */
+            return1Y?: number | null;
+            /** Format: double */
+            return3Y?: number | null;
+            /** Format: double */
+            return5Y?: number | null;
+            /** Format: double */
+            return10Y?: number | null;
+        };
+        EtfSummaryDto: {
+            symbol: string;
+            name: string;
+            assetClass: components["schemas"]["AssetClass"];
+            region: string;
+            /** Format: double */
+            latestPrice: number;
+            /** Format: date */
+            latestDate: string;
+            /** Format: double */
+            change1W?: number | null;
+            /** Format: double */
+            change1Y?: number | null;
+        };
+        PricePointDto: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            close: number;
+        };
+        ProblemDetails: {
+            type?: string | null;
+            title?: string | null;
+            /** Format: int32 */
+            status?: number | null;
+            detail?: string | null;
+            instance?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         RegisterDto: {
             /** Format: email */
             email: string;
