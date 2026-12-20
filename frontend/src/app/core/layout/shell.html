@@ -1,7 +1,7 @@
 <mat-sidenav-container class="shell">
   <mat-sidenav #drawer mode="over" [opened]="false" aria-label="Navigation">
     <mat-nav-list>
-      @for (link of links; track link.path) {
+      @for (link of links(); track link.path) {
         <a
           mat-list-item
           [routerLink]="link.path"
@@ -19,22 +19,39 @@
 
   <mat-sidenav-content class="content">
     <mat-toolbar class="toolbar">
-      @if (narrow()) {
+      @if (narrow() && links().length) {
         <button mat-icon-button type="button" aria-label="Open navigation" (click)="drawer.toggle()">
           <mat-icon>menu</mat-icon>
         </button>
       }
       <a class="brand" routerLink="/">{{ appName }}</a>
 
-      @if (!narrow()) {
+      @if (!narrow() && links().length) {
         <nav class="links" aria-label="Main">
-          @for (link of links; track link.path) {
+          @for (link of links(); track link.path) {
             <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
           }
         </nav>
       }
 
       <span class="spacer"></span>
+
+      @if (auth.user(); as user) {
+        <button mat-button type="button" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+          <mat-icon>account_circle</mat-icon>
+          <span class="username">{{ user.name }}</span>
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <div class="menu-email" mat-menu-item disabled>{{ user.email }}</div>
+          <button mat-menu-item type="button" (click)="auth.logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Sign out</span>
+          </button>
+        </mat-menu>
+      } @else {
+        <a mat-button routerLink="/login">Sign in</a>
+        <a mat-flat-button routerLink="/register" class="register">Create account</a>
+      }
     </mat-toolbar>
 
     <main class="page">

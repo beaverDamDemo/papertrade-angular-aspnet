@@ -37,6 +37,14 @@
   flex: 1 1 auto;
 }
 
+// On narrow screens keep the toolbar to icons plus the essentials
+@media (max-width: 599.98px) {
+  .username,
+  .register {
+    display: none;
+  }
+}
+
 .page {
   flex: 1 0 auto;
   width: 100%;

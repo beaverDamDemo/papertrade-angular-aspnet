@@ -1,0 +1,80 @@
+<mat-card class="auth-card" appearance="outlined">
+  @if (submitting()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-card-header>
+    <mat-card-title><h1>Create account</h1></mat-card-title>
+    <mat-card-subtitle>You start with $10,000 of virtual cash.</mat-card-subtitle>
+  </mat-card-header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <mat-card-content>
+      <mat-form-field>
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @let email = form.controls.email;
+        @if (email.hasError('required')) {
+          <mat-error>Please enter your email.</mat-error>
+        } @else if (email.hasError('email')) {
+          <mat-error>That doesn't look like a valid email.</mat-error>
+        } @else if (email.hasError('maxlength')) {
+          <mat-error>Email can be at most 256 characters.</mat-error>
+        } @else if (email.hasError('server')) {
+          <mat-error>{{ email.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Username</mat-label>
+        <input matInput formControlName="username" autocomplete="username" />
+        @let username = form.controls.username;
+        @if (username.hasError('required')) {
+          <mat-error>Username is required.</mat-error>
+        } @else if (username.hasError('minlength')) {
+          <mat-error>Username must be at least 3 characters.</mat-error>
+        } @else if (username.hasError('maxlength')) {
+          <mat-error>Username can be at most 50 characters.</mat-error>
+        } @else if (username.hasError('server')) {
+          <mat-error>{{ username.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" />
+        @let password = form.controls.password;
+        @if (password.hasError('required')) {
+          <mat-error>Password is required.</mat-error>
+        } @else if (password.hasError('minlength')) {
+          <mat-error>Password must be at least 6 characters.</mat-error>
+        } @else if (password.hasError('maxlength')) {
+          <mat-error>Password can be at most 72 characters.</mat-error>
+        } @else if (password.hasError('server')) {
+          <mat-error>{{ password.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Confirm password</mat-label>
+        <input matInput type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        @let confirm = form.controls.confirmPassword;
+        @if (confirm.hasError('required')) {
+          <mat-error>Please confirm your password.</mat-error>
+        } @else if (confirm.hasError('mismatch')) {
+          <mat-error>Passwords do not match.</mat-error>
+        } @else if (confirm.hasError('server')) {
+          <mat-error>{{ confirm.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      @if (formError(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+    </mat-card-content>
+
+    <mat-card-actions class="actions">
+      <button mat-flat-button type="submit" [disabled]="submitting()">Create account</button>
+      <a mat-button routerLink="/login">I already have an account</a>
+    </mat-card-actions>
+  </form>
+</mat-card>

@@ -1,0 +1,32 @@
+.auth-card {
+  max-width: 420px;
+  margin: 24px auto;
+  overflow: hidden;
+}
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+mat-card-header {
+  margin-bottom: 16px;
+}
+
+mat-form-field {
+  display: block;
+  width: 100%;
+}
+
+.form-error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+  margin: 0 0 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+}

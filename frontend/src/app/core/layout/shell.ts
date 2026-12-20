@@ -1,13 +1,15 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { APP_NAME } from './page-title-strategy';
 
 export interface NavLink {
@@ -29,6 +31,7 @@ export interface NavLink {
     MatListModule,
     MatButtonModule,
     MatIconModule,
+    MatMenuModule,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -46,10 +49,18 @@ export class Shell {
     { initialValue: false },
   );
 
-  protected readonly links: NavLink[] = [
-    { path: '/market', label: 'Market', icon: 'show_chart' },
-    { path: '/portfolio', label: 'Portfolio', icon: 'account_balance_wallet' },
-    { path: '/time-machine', label: 'Time machine', icon: 'history' },
-    { path: '/strategies', label: 'Strategies', icon: 'insights' },
-  ];
+  protected readonly auth = inject(AuthService);
+
+  /** Signed out: no app links (every page needs an account). Admin link for admins only. */
+  protected readonly links = computed<NavLink[]>(() => {
+    if (!this.auth.isLoggedIn()) return [];
+    const links: NavLink[] = [
+      { path: '/market', label: 'Market', icon: 'show_chart' },
+      { path: '/portfolio', label: 'Portfolio', icon: 'account_balance_wallet' },
+      { path: '/time-machine', label: 'Time machine', icon: 'history' },
+      { path: '/strategies', label: 'Strategies', icon: 'insights' },
+    ];
+    if (this.auth.isAdmin()) links.push({ path: '/admin', label: 'Admin', icon: 'admin_panel_settings' });
+    return links;
+  });
 }
