@@ -701,6 +701,8 @@ export interface components {
             realizedPnl: number;
             /** Format: date */
             valuationDate?: string | null;
+            /** Format: double */
+            tradeFee: number;
             holdings: components["schemas"]["HoldingDto"][];
         };
         /** @enum {string} */

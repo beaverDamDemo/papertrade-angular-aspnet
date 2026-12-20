@@ -39,6 +39,7 @@ export const portfolio: PortfolioDto = {
   unrealizedPnl: 99,
   realizedPnl: 0,
   valuationDate: '2020-01-06',
+  tradeFee: 1,
   holdings: [
     { symbol: 'TEST1', name: 'Fake Equity Fund', quantity: 10, averageCost: 100.1, price: 110, marketValue: 1100, unrealizedPnl: 99, unrealizedPnlPercent: 0.0989, weight: 0.1089 },
   ],

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { etfDetail, prices } from '../../testing/fixtures';
+import { etfDetail, portfolio, prices } from '../../testing/fixtures';
 import { EtfDetailPage } from './etf-detail-page';
 
 describe('EtfDetailPage', () => {
@@ -16,6 +16,7 @@ describe('EtfDetailPage', () => {
     fixture.componentRef.setInput('symbol', 'TEST1');
     TestBed.tick();
 
+    http.expectOne(`${environment.apiUrl}/portfolio`).flush(portfolio);
     http.expectOne(`${environment.apiUrl}/etfs/TEST1`).flush(etfDetail);
     await Promise.resolve(); // let the resource publish the detail
     TestBed.tick();
@@ -29,5 +30,6 @@ describe('EtfDetailPage', () => {
     expect(el.textContent).toContain('$110.00');
     expect(el.textContent).toContain('+9.00%'); // 10-year return
     expect(el.textContent).toContain('Fake Equity Fund');
+    expect(el.textContent).toContain('You hold 10 shares');
   });
 });

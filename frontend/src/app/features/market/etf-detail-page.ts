@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,11 +8,14 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { TradeSide } from '../../core/api/api-types';
 import { MarketApi } from '../../core/api/market-api';
+import { PortfolioApi } from '../../core/api/portfolio-api';
 import { errorMessage } from '../../core/errors/problem-details';
 import { LineChart } from '../../shared/charts/line-chart';
 import { addYears } from '../../shared/dates';
 import { SignedValue } from '../../shared/signed-value';
+import { TradeLauncher } from '../trading/trade-launcher';
 import { assetClassLabel } from './etf-table';
 
 export type PriceRange = '1Y' | '5Y' | '10Y' | 'Max';
@@ -25,6 +28,7 @@ const RANGE_YEARS: Record<Exclude<PriceRange, 'Max'>, number> = { '1Y': 1, '5Y':
     RouterLink,
     CurrencyPipe,
     DatePipe,
+    DecimalPipe,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -39,6 +43,8 @@ const RANGE_YEARS: Record<Exclude<PriceRange, 'Max'>, number> = { '1Y': 1, '5Y':
 })
 export class EtfDetailPage {
   private readonly api = inject(MarketApi);
+  private readonly portfolioApi = inject(PortfolioApi);
+  private readonly trades = inject(TradeLauncher);
 
   /** From the :symbol route parameter. */
   readonly symbol = input.required<string>();
@@ -63,6 +69,24 @@ export class EtfDetailPage {
     },
     stream: ({ params }) => this.api.getPrices(params.symbol, params.from),
   });
+
+  /** The live portfolio, for cash and the current position in this ETF. */
+  protected readonly portfolio = rxResource({ stream: () => this.portfolioApi.get() });
+  protected readonly held = computed(
+    () =>
+      this.portfolio.value()?.holdings.find((h) => h.symbol === this.etf.value()?.symbol)?.quantity ?? 0,
+  );
+
+  protected trade(side: TradeSide): void {
+    const etf = this.etf.value();
+    const portfolio = this.portfolio.value();
+    if (!etf || !portfolio) return;
+    this.trades
+      .open({ side, symbol: etf.symbol, etfs: [etf], portfolio, execute: (r) => this.portfolioApi.trade(r) })
+      .subscribe((result) => {
+        if (result) this.portfolio.set(result.portfolio);
+      });
+  }
 
   protected readonly chartLabels = computed(() => (this.prices.value() ?? []).map((p) => p.date));
   protected readonly chartSeries = computed(() => [

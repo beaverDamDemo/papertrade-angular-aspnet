@@ -17,7 +17,7 @@ namespace PaperTrade.Api.Dto
 
     /// <summary>
     /// A portfolio valued at <see cref="ValuationDate"/> (null only when the database has no prices).
-    /// TotalReturn is a fraction of StartingCash.
+    /// TotalReturn is a fraction of StartingCash. TradeFee is the current flat fee per order, for previews.
     /// </summary>
     public record PortfolioDto(
         int Id,
@@ -31,6 +31,7 @@ namespace PaperTrade.Api.Dto
         decimal UnrealizedPnl,
         decimal RealizedPnl,
         DateOnly? ValuationDate,
+        decimal TradeFee,
         IReadOnlyList<HoldingDto> Holdings);
 
     /// <summary>An order: exactly one of Quantity (shares) or Amount (USD).</summary>

@@ -102,6 +102,7 @@ namespace PaperTrade.Api.Services
                 holdings.Sum(h => h.UnrealizedPnl),
                 realized,
                 valuationDate,
+                _settings.TradeFee,
                 holdings);
         }
 

@@ -1,0 +1,77 @@
+@if (submitting()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+<h2 mat-dialog-title>Trade</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="content">
+    <mat-button-toggle-group formControlName="side" aria-label="Buy or sell" class="side" hideSingleSelectionIndicator>
+      <mat-button-toggle value="Buy">Buy</mat-button-toggle>
+      <mat-button-toggle value="Sell">Sell</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    @if (data.etfs.length > 1) {
+      <mat-form-field>
+        <mat-label>ETF</mat-label>
+        <mat-select formControlName="symbol">
+          @for (e of data.etfs; track e.symbol) {
+            <mat-option [value]="e.symbol">{{ e.symbol }} · {{ e.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (etf(); as e) {
+      <p class="facts">
+        <strong>{{ e.symbol }}</strong> {{ e.name }}<br />
+        Price {{ e.latestPrice | currency: 'USD' }} · You hold {{ held() | number: '1.0-6' }} ·
+        Cash {{ data.portfolio.cash | currency: 'USD' }}
+      </p>
+    }
+
+    <mat-button-toggle-group formControlName="mode" aria-label="Order size in" class="mode" hideSingleSelectionIndicator>
+      <mat-button-toggle value="shares">Shares</mat-button-toggle>
+      <mat-button-toggle value="amount">Amount ($)</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <div class="value-row">
+      <mat-form-field>
+        <mat-label>{{ form.controls.mode.value === 'shares' ? 'Number of shares' : 'Amount in USD' }}</mat-label>
+        <input matInput type="number" min="0" step="any" formControlName="value" cdkFocusInitial />
+        @if (form.controls.value.hasError('required')) {
+          <mat-error>Enter how much to trade.</mat-error>
+        } @else if (form.controls.value.hasError('min')) {
+          <mat-error>Must be greater than 0.</mat-error>
+        }
+      </mat-form-field>
+      @if (form.controls.side.value === 'Sell' && held() > 0) {
+        <button mat-button type="button" (click)="sellAll()">Sell all</button>
+      }
+    </div>
+
+    @if (estimate(); as est) {
+      <dl class="preview" aria-live="polite">
+        <dt>Shares</dt><dd class="num">{{ est.quantity | number: '1.0-6' }}</dd>
+        <dt>Fee</dt><dd class="num">{{ est.fee | currency: 'USD' }}</dd>
+        <dt>{{ form.controls.side.value === 'Buy' ? 'Total cost' : 'Proceeds' }}</dt>
+        <dd class="num">{{ est.total | currency: 'USD' }}</dd>
+        <dt>Cash after</dt><dd class="num">{{ est.cashAfter | currency: 'USD' }}</dd>
+      </dl>
+      @if (est.problem) {
+        <p class="warning">{{ est.problem }}</p>
+      }
+      <p class="muted note">Estimate. The server confirms the exact numbers.</p>
+    }
+
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="submitting() || !!estimate()?.problem">
+      {{ form.controls.side.value === 'Buy' ? 'Buy' : 'Sell' }}
+    </button>
+  </mat-dialog-actions>
+</form>

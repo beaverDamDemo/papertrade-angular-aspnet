@@ -23,6 +23,14 @@
     </div>
   </header>
 
+  <div class="actions">
+    <button mat-flat-button type="button" (click)="trade('Buy')" [disabled]="!portfolio.hasValue()">Buy</button>
+    <button mat-stroked-button type="button" (click)="trade('Sell')" [disabled]="held() <= 0">Sell</button>
+    @if (held() > 0) {
+      <span class="muted">You hold {{ held() | number: '1.0-6' }} shares</span>
+    }
+  </div>
+
   <div class="returns">
     <mat-card appearance="outlined"><mat-card-content>
       <div class="muted">1 year</div><app-signed-value [value]="e.return1Y" format="percent" />

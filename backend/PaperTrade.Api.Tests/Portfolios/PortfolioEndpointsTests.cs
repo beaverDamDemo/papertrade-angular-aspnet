@@ -45,6 +45,7 @@ public class PortfolioEndpointsTests : IClassFixture<PaperTradeApiFactory>
         Assert.Equal(10000m, portfolio.Cash);
         Assert.Equal(10000m, portfolio.TotalValue);
         Assert.Equal(0m, portfolio.TotalReturn);
+        Assert.Equal(1m, portfolio.TradeFee);
         Assert.Empty(portfolio.Holdings);
         Assert.Equal(spy.LatestDate, portfolio.ValuationDate);
     }

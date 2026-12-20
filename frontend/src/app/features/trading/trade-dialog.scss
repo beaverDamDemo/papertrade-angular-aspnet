@@ -1,0 +1,55 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(380px, 80vw);
+}
+
+.side,
+.mode {
+  align-self: flex-start;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  mat-form-field {
+    flex: 1;
+  }
+}
+
+.facts {
+  margin: 0;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 24px;
+  margin: 0;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.warning,
+.error {
+  color: var(--mat-sys-error);
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}
