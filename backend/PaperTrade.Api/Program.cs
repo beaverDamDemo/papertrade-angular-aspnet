@@ -127,6 +127,7 @@ else if (allowedOrigins.Length == 0)
     app.Logger.LogWarning("Cors:AllowedOrigins is empty: browsers on other origins cannot call this API.");
 
 await AdminSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
+await PriceSeeder.SeedAsync(app.Services, app.Logger);
 
 if (app.Environment.IsDevelopment())
 {
