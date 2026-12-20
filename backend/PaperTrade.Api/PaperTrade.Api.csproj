@@ -22,4 +22,10 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Price seed data (written by backend/tools/PaperTrade.PriceImporter) ships with build and publish output -->
+    <Content Include="Data\Seed\prices\*.csv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="Data\Seed\etfs.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
