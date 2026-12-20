@@ -1,4 +1,4 @@
-﻿using PaperTrade.Api.Data;
+using PaperTrade.Api.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -36,10 +36,7 @@ namespace PaperTrade.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            // Load the user's todos too, so they are deleted with it on every database provider
-            var user = await _context.Users
-                .Include(u => u.Todos)
-                .SingleOrDefaultAsync(u => u.Id == id);
+            var user = await _context.Users.SingleOrDefaultAsync(u => u.Id == id);
             if (user == null)
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: "User not found.");
 

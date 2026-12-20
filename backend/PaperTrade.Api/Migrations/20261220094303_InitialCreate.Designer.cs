@@ -12,7 +12,7 @@ using PaperTrade.Api.Data;
 namespace PaperTrade.Api.Migrations
 {
     [DbContext(typeof(PaperTradeDbContext))]
-    [Migration("20261219215331_InitialCreate")]
+    [Migration("20261220094303_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -24,46 +24,6 @@ namespace PaperTrade.Api.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-            modelBuilder.Entity("PaperTrade.Api.Models.Todo", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Completed")
-                        .HasColumnType("boolean")
-                        .HasColumnName("completed");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("description");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_papertrade_todos");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_papertrade_todos_user_id");
-
-                    b.ToTable("papertrade_todos", (string)null);
-                });
 
             modelBuilder.Entity("PaperTrade.Api.Models.User", b =>
                 {
@@ -106,23 +66,6 @@ namespace PaperTrade.Api.Migrations
                         .HasDatabaseName("ix_papertrade_users_email");
 
                     b.ToTable("papertrade_users", (string)null);
-                });
-
-            modelBuilder.Entity("PaperTrade.Api.Models.Todo", b =>
-                {
-                    b.HasOne("PaperTrade.Api.Models.User", "User")
-                        .WithMany("Todos")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_papertrade_todos_papertrade_users_user_id");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("PaperTrade.Api.Models.User", b =>
-                {
-                    b.Navigation("Todos");
                 });
 #pragma warning restore 612, 618
         }
