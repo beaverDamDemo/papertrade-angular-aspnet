@@ -6,6 +6,7 @@ using PaperTrade.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,7 +52,10 @@ Console.WriteLine($"Environment: {builder.Environment.EnvironmentName}");
 Console.ResetColor();
 
 // ---------- Services ----------
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Enums travel as strings ("Equity"), so generated TypeScript types are string unions
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");
@@ -91,7 +95,11 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SupportNonNullableReferenceTypes();
+    c.SchemaFilter<RequiredNonNullableSchemaFilter>();
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
