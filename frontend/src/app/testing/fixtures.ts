@@ -3,6 +3,8 @@ import {
   EtfSummaryDto,
   PortfolioDto,
   PricePointDto,
+  SimulationDto,
+  SimulationSummaryDto,
   TradeDto,
   ValuePointDto,
 } from '../core/api/api-types';
@@ -62,4 +64,19 @@ export const trades: TradeDto[] = [
 export const history: ValuePointDto[] = [
   { date: '2019-12-30', value: 9999, cash: 8999, invested: 1001 },
   { date: '2020-01-06', value: 10099, cash: 8999, invested: 1001 },
+];
+
+export const simulation: SimulationDto = {
+  id: 7,
+  name: 'Fake crisis',
+  startDate: '2019-12-30',
+  currentDate: '2020-01-06',
+  latestAvailableDate: '2020-12-28',
+  isFinished: false,
+  portfolio: { ...portfolio, id: 7, kind: 'TimeMachine', name: 'Fake crisis' },
+};
+
+export const simulationSummaries: SimulationSummaryDto[] = [
+  { id: 7, name: 'Fake crisis', startDate: '2019-12-30', currentDate: '2020-01-06', totalValue: 10099, totalReturn: 0.0099, isFinished: false },
+  { id: 8, name: 'Fake boom', startDate: '2010-01-04', currentDate: '2020-12-28', totalValue: 9000, totalReturn: -0.1, isFinished: true },
 ];

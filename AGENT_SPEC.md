@@ -582,12 +582,19 @@ action when stopping.
 - [x] M5.2 Trade dialog with live preview; `tradeFee` added to PortfolioDto (commit 3f64ddd)
 - [x] M5.3 Portfolio page (cards, history, allocation, holdings, recent trades, reset) and trade history page;
   62 frontend tests (commit ec9f6dc); M5 pushed
+- [x] M6.1 SimulationService + SimulationsController (`/simulations` list/create/get/delete/advance/market/
+  prices/trades/history), future-leak tests (market, 1Y change, price series, unlisted fund, trade price,
+  valuation, history), ownership/limit/validation/clamp tests; 93 backend tests; smoke-tested on postgres:17
+  (2007-10-08 crisis run: −21.1% after 52 weeks); types regenerated (commit 3883e6a)
+- [x] M6.2 Time machine list + create dialog (presets, datepicker limited to 2006-01-02…latest−4 weeks) and
+  simulation page (current week header, +1w/+1m/+3m/+1y, finished banner, Market/Portfolio/Trades tabs reusing
+  EtfTable, PortfolioView, TradesTable and the trade dialog); 75 frontend tests; no browser check; M6 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M6.1.
+Start M7.1.
 
 ---
 
@@ -643,3 +650,10 @@ One line each: date, decision, reason.
   wrappers then render a text fallback (no Chart.js in component tests).
 - 2026-12-20: Page tests start requests with `TestBed.tick()` and flush them before `whenStable()`, because
   `whenStable()` waits for pending HTTP requests.
+- 2026-12-20: Simulation responses wrap the portfolio (`SimulationDto { …dates, isFinished, portfolio }`) rather
+  than extending `PortfolioDto`, so the frontend reuses `PortfolioView` as is. Another user's simulation and the
+  live portfolio both answer 404 on `/simulations/{id}`.
+- 2026-12-20: The simulation prices endpoint ignores `to`; the cutoff is always the current date. A trade sent
+  for a week the simulation has already left (it advanced in between) is a 409, not a trade at a stale price.
+- 2026-12-20: A simulation stays tradable after it reaches the latest prices; "finished" only stops advancing.
+- 2026-12-20: `PortfolioView` gained `resettable` (simulations have no reset; they are deleted instead).

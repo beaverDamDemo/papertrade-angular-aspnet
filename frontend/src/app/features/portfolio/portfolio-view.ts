@@ -53,6 +53,8 @@ export class PortfolioView {
   readonly marketLink = input<string | null>('/market');
   /** Hides trading buttons, e.g. when a simulation has nothing left to trade. */
   readonly readOnly = input(false);
+  /** Shows the reset button (live portfolio only; a simulation is deleted instead). */
+  readonly resettable = input(true);
 
   readonly trade = output<TradeRequest>();
   readonly reset = output<void>();
