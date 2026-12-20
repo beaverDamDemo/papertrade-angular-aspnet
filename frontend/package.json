@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:vercel": "node scripts/set-api-url.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "api:generate": "openapi-typescript http://localhost:5000/swagger/v1/swagger.json -o src/app/core/api/schema.d.ts"

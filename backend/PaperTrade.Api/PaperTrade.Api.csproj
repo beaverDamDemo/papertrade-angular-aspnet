@@ -33,4 +33,9 @@
     <Compile Include="..\tools\PaperTrade.PriceImporter\YahooDownloader.cs" Link="Services\Prices\YahooDownloader.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Never upload local secrets or the example files: production settings come from environment variables -->
+    <Content Update="appsettings.Development.json;appsettings.Example*.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

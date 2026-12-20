@@ -600,13 +600,15 @@ action when stopping.
   and 91 frontend tests (commit 6e02061)
 - [x] M8.2 Global loading bar under the toolbar (`loadingInterceptor` + `LoadingTracker`, fixed 4px slot in a
   sticky header). Audit found titles, empty states, dialog focus, keyboard rows, number formats and 375px
-  layouts (tables scroll, grids ≤ 280px) already in place; 94 frontend tests
+  layouts (tables scroll, grids ≤ 280px) already in place; 94 frontend tests (commit 9966524)
+- [x] M8.3 `docs/DEPLOYMENT.md`, `frontend/vercel.json`, `frontend/scripts/set-api-url.mjs` + `build:vercel`,
+  production example config with placeholders; publish and idempotent migration script verified locally
 
 ### Blockers
 (none)
 
 ### Next action
-Start M8.3.
+Start M8.4.
 
 ---
 
@@ -685,3 +687,8 @@ One line each: date, decision, reason.
   app-wide PriceRefresh permit.
 - 2026-12-20: Pages keep their own inline progress bars next to their content; the global bar under the toolbar
   shows any request in flight, as section 11 asks.
+- 2026-12-20: `appsettings.Development.json` and `appsettings.Example*.json` are excluded from `dotnet publish`
+  (`CopyToPublishDirectory="Never"`): publish used to copy the local secrets file into the upload folder.
+- 2026-12-20: `set-api-url.mjs` lives in `frontend/scripts/` (Vercel's root directory is `frontend`) and rejects
+  non-http(s) URLs as well as a missing variable. The production example config dropped its `Kestrel` section:
+  IIS in-process hosting ignores it.
