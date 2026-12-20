@@ -57,6 +57,16 @@ namespace PaperTrade.Api.Controllers
             return Ok(await _trading.GetTradesAsync(id, page, pageSize, symbol, ct));
         }
 
+        /// <summary>Weekly value, cash and cost basis from the first trade week to the latest price week.</summary>
+        [HttpGet("history")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IReadOnlyList<ValuePointDto>>> GetHistory(CancellationToken ct)
+        {
+            if (await LivePortfolioIdAsync(ct) is not int id)
+                return Unauthorized();
+            return Ok(await _trading.GetHistoryAsync(id, ct: ct));
+        }
+
         [HttpPost("reset")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<PortfolioDto>> Reset(CancellationToken ct)

@@ -562,13 +562,19 @@ action when stopping.
 - [x] M2.1 Price importer + 17 CSVs, 22,182 weekly rows ending 2026-12-07 (commit cee49d8)
 - [x] M2.2 Etf/EtfPrice + migration `AddEtfPrices` + PriceSeeder; verified on postgres:17 (commit d55bdaa)
 - [x] M2.3 MarketService/MarketCalculator + `/etfs` endpoints + tests, 24 backend tests (commit 1d1ca08)
-- [x] M2.4 Frontend API types regenerated with market aliases; M2 pushed
+- [x] M2.4 Frontend API types regenerated with market aliases; M2 pushed (commit 166528c)
+- [x] M3.1 TradingSettings, Portfolio/Holding/Trade + migration `AddPortfolios`, live portfolio on register/lazily,
+  role in auth responses (commit 273eca6)
+- [x] M3.2 TradeCalculator + 20 unit tests (commit 70d72b0)
+- [x] M3.3 TradingService/PortfolioService/PortfolioController + integration tests (commit b58cd65)
+- [x] M3.4 Value history (PortfolioHistoryCalculator) + tests, 70 backend tests; all M3 endpoints smoke-tested on
+  postgres:17; types regenerated; M3 pushed
 
 ### Blockers
 (none)
 
 ### Next action
-Start M3.1.
+Start M4.1.
 
 ---
 
@@ -597,3 +603,14 @@ One line each: date, decision, reason.
   fields are not all optional. Actions with any `[ProducesResponseType]` also need an explicit
   `[ProducesResponseType(StatusCodes.Status200OK)]`, or the success type disappears from the schema.
 - 2026-12-20: Seed files are copied to build output, so the test project's API also seeds the real 17 ETFs.
+- 2026-12-20: Trading logic split: `TradingService` works on any portfolio id with an optional date (time machine
+  reuses it in M6); `PortfolioService` only resolves/creates the live portfolio.
+- 2026-12-20: Error field keys are PascalCase (`Quantity`, `Amount`, `Symbol`, `Side`) like ASP.NET's own
+  validation keys; the frontend matches them case-insensitively.
+- 2026-12-20: Selling by amount may overshoot the holding by at most $0.01 of value and then sells everything;
+  more is "Insufficient shares".
+- 2026-12-20: Amounts are truncated to cents and fees rounded to cents before use, so a buy by amount never costs
+  more than the amount.
+- 2026-12-20: `ValuePointDto.Invested` = cost basis of holdings (quantity × average cost, buy fees included).
+- 2026-12-20: Live history starts at the first trade's price week, so it is a single point until new weekly
+  prices are imported.

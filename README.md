@@ -12,7 +12,7 @@
 |---|---|
 | Backend foundation: auth (JWT), roles, rate limiting, ProblemDetails errors, health checks, migrations, WebSocket | done |
 | Market data: 17 ETFs, weekly adjusted closes since 2000, `/etfs` endpoints | done |
-| ETF trading: buy/sell, portfolio and profit/loss, transaction history | planned |
+| ETF trading API: buy/sell, portfolio and profit/loss, transaction history, value history | done |
 | Time machine: replay the market from a past date (e.g. 2008) week by week | planned |
 | Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | planned |
 | Angular frontend | planned |

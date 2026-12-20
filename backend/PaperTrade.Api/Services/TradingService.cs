@@ -25,6 +25,12 @@ namespace PaperTrade.Api.Services
         /// <summary>Trades newest first, optionally for one symbol.</summary>
         Task<PagedResult<TradeDto>> GetTradesAsync(int portfolioId, int page, int pageSize, string? symbol = null, CancellationToken ct = default);
 
+        /// <summary>
+        /// Weekly value series from the portfolio's start date (or first trade week) to <paramref name="asOf"/>
+        /// (default: the latest price week). Null when the portfolio does not exist.
+        /// </summary>
+        Task<IReadOnlyList<ValuePointDto>?> GetHistoryAsync(int portfolioId, DateOnly? asOf = null, CancellationToken ct = default);
+
         /// <summary>Deletes holdings and trades and restores the starting cash.</summary>
         Task<PortfolioDto?> ResetAsync(int portfolioId, CancellationToken ct = default);
     }
@@ -202,6 +208,41 @@ namespace PaperTrade.Api.Services
                     t.RealizedPnl, t.PriceDate, t.ExecutedAt))
                 .ToListAsync(ct);
             return new PagedResult<TradeDto>(items, page, pageSize, total);
+        }
+
+        public async Task<IReadOnlyList<ValuePointDto>?> GetHistoryAsync(int portfolioId, DateOnly? asOf = null, CancellationToken ct = default)
+        {
+            var portfolio = await _db.Portfolios.AsNoTracking().SingleOrDefaultAsync(p => p.Id == portfolioId, ct);
+            if (portfolio == null)
+                return null;
+            if ((asOf ?? await LatestPriceDateAsync(ct)) is not DateOnly end)
+                return [];
+
+            var trades = await _db.Trades.AsNoTracking()
+                .Where(t => t.PortfolioId == portfolioId && t.PriceDate <= end)
+                .OrderBy(t => t.PriceDate).ThenBy(t => t.ExecutedAt).ThenBy(t => t.Id)
+                .Select(t => new HistoryTrade(t.EtfId, t.Side, t.Quantity, t.Price, t.Fee, t.Total, t.PriceDate))
+                .ToListAsync(ct);
+
+            var start = portfolio.StartDate ?? (trades.Count > 0 ? trades[0].PriceDate : end);
+            if (start > end)
+                start = end;
+            var weeks = await _db.EtfPrices.AsNoTracking()
+                .Where(p => p.Date >= start && p.Date <= end)
+                .Select(p => p.Date)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToListAsync(ct);
+
+            var etfIds = trades.Select(t => t.EtfId).Distinct().ToList();
+            var prices = (await _db.EtfPrices.AsNoTracking()
+                    .Where(p => etfIds.Contains(p.EtfId) && p.Date >= start && p.Date <= end)
+                    .Select(p => new { p.EtfId, p.Date, p.Close })
+                    .ToListAsync(ct))
+                .ToDictionary(p => (p.EtfId, p.Date), p => p.Close);
+
+            return PortfolioHistoryCalculator.Build(portfolio.StartingCash, trades, weeks,
+                (etfId, week) => prices.TryGetValue((etfId, week), out var close) ? close : null);
         }
 
         public async Task<PortfolioDto?> ResetAsync(int portfolioId, CancellationToken ct = default)

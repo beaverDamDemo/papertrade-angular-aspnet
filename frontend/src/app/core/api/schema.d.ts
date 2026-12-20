@@ -33,7 +33,22 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["AuthResponseDto"];
+                        "application/json": components["schemas"]["AuthResponseDto"];
+                        "text/json": components["schemas"]["AuthResponseDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -72,7 +87,22 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["AuthResponseDto"];
+                        "application/json": components["schemas"]["AuthResponseDto"];
+                        "text/json": components["schemas"]["AuthResponseDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -266,6 +296,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PortfolioDto"];
+                        "application/json": components["schemas"]["PortfolioDto"];
+                        "text/json": components["schemas"]["PortfolioDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    symbol?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TradeDtoPagedResult"];
+                        "application/json": components["schemas"]["TradeDtoPagedResult"];
+                        "text/json": components["schemas"]["TradeDtoPagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TradeRequestDto"];
+                    "text/json": components["schemas"]["TradeRequestDto"];
+                    "application/*+json": components["schemas"]["TradeRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TradeResultDto"];
+                        "application/json": components["schemas"]["TradeResultDto"];
+                        "text/json": components["schemas"]["TradeResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValuePointDto"][];
+                        "application/json": components["schemas"]["ValuePointDto"][];
+                        "text/json": components["schemas"]["ValuePointDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PortfolioDto"];
+                        "application/json": components["schemas"]["PortfolioDto"];
+                        "text/json": components["schemas"]["PortfolioDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -377,6 +619,11 @@ export interface components {
     schemas: {
         /** @enum {string} */
         AssetClass: "Equity" | "Bond" | "Commodity" | "RealEstate";
+        AuthResponseDto: {
+            token: string;
+            username: string;
+            role: string;
+        };
         EtfDetailDto: {
             symbol: string;
             name: string;
@@ -415,6 +662,49 @@ export interface components {
             /** Format: double */
             change1Y?: number | null;
         };
+        HoldingDto: {
+            symbol: string;
+            name: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            averageCost: number;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            marketValue: number;
+            /** Format: double */
+            unrealizedPnl: number;
+            /** Format: double */
+            unrealizedPnlPercent: number;
+            /** Format: double */
+            weight: number;
+        };
+        PortfolioDto: {
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["PortfolioKind"];
+            name: string;
+            /** Format: double */
+            cash: number;
+            /** Format: double */
+            startingCash: number;
+            /** Format: double */
+            holdingsValue: number;
+            /** Format: double */
+            totalValue: number;
+            /** Format: double */
+            totalReturn: number;
+            /** Format: double */
+            unrealizedPnl: number;
+            /** Format: double */
+            realizedPnl: number;
+            /** Format: date */
+            valuationDate?: string | null;
+            holdings: components["schemas"]["HoldingDto"][];
+        };
+        /** @enum {string} */
+        PortfolioKind: "Live" | "TimeMachine";
         PricePointDto: {
             /** Format: date */
             date: string;
@@ -438,10 +728,64 @@ export interface components {
             confirmPassword: string;
             username: string;
         };
+        TradeDto: {
+            /** Format: int32 */
+            id: number;
+            symbol: string;
+            name: string;
+            side: components["schemas"]["TradeSide"];
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            fee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            realizedPnl?: number | null;
+            /** Format: date */
+            priceDate: string;
+            /** Format: date-time */
+            executedAt: string;
+        };
+        TradeDtoPagedResult: {
+            items: components["schemas"]["TradeDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        TradeRequestDto: {
+            symbol: string;
+            side: components["schemas"]["TradeSide"];
+            /** Format: double */
+            quantity?: number | null;
+            /** Format: double */
+            amount?: number | null;
+        };
+        TradeResultDto: {
+            trade: components["schemas"]["TradeDto"];
+            portfolio: components["schemas"]["PortfolioDto"];
+        };
+        /** @enum {string} */
+        TradeSide: "Buy" | "Sell";
         UserDto: {
             /** Format: email */
             email: string;
             password: string;
+        };
+        ValuePointDto: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            cash: number;
+            /** Format: double */
+            invested: number;
         };
     };
     responses: never;
