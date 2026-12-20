@@ -1,8 +1,9 @@
-﻿using PaperTrade.Api.Data;
+using PaperTrade.Api.Data;
 using PaperTrade.Api.Extensions;
 using PaperTrade.Api.MySockets;
 using PaperTrade.Api.Options;
 using PaperTrade.Api.Services;
+using PaperTrade.Api.Services.Prices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -64,6 +65,13 @@ builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddScoped<ITradingService, TradingService>();
 builder.Services.AddScoped<ISimulationService, SimulationService>();
 builder.Services.AddScoped<IStrategyService, StrategyService>();
+builder.Services.AddScoped<IPriceAdminService, PriceAdminService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<IPriceDownloader, YahooPriceDownloader>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(30);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0"); // Yahoo rejects requests without one
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");
@@ -110,6 +118,15 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = backtestPermitsPerMinute,
                 Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.AddPolicy(RateLimitPolicies.PriceRefresh, _ =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: "global",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1,
+                Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0
             }));
 });
@@ -191,9 +208,10 @@ app.Map("/pilot-tower/pilot-tower-messages", async context =>
 });
 app.UseCors(CorsPolicy);
 app.UseAuthentication();
-// After authentication, so the Backtest policy can partition by user
-app.UseRateLimiter();
 app.UseAuthorization();
+// After authentication (Backtest partitions by user) and authorization (a forbidden request is a 403 and
+// never spends a permit of the shared PriceRefresh limit)
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/health");
 app.Run();

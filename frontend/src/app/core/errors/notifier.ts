@@ -8,7 +8,12 @@ export class Notifier {
   private readonly snackBar = inject(MatSnackBar);
 
   error(error: unknown): void {
-    this.snackBar.open(errorMessage(error), 'Close', { duration: 6000, politeness: 'assertive' });
+    this.message(errorMessage(error));
+  }
+
+  /** A problem the user should read, with a Close button. */
+  message(text: string): void {
+    this.snackBar.open(text, 'Close', { duration: 6000, politeness: 'assertive' });
   }
 
   success(message: string): void {

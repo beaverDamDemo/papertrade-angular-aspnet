@@ -32,7 +32,7 @@ public class UsersEndpointsTests : IClassFixture<PaperTradeApiFactory>
     [Fact]
     public async Task Admin_can_delete_a_user_with_their_portfolio()
     {
-        var adminClient = await CreateAdminClientAsync();
+        var adminClient = await _factory.CreateAdminClientAsync();
         var email = $"victim-{Guid.NewGuid():N}@example.com";
         await _factory.CreateClient().RegisterAsync(email);
         var userId = 0;
@@ -51,26 +51,34 @@ public class UsersEndpointsTests : IClassFixture<PaperTradeApiFactory>
     [Fact]
     public async Task Users_is_allowed_for_admin()
     {
-        var response = await (await CreateAdminClientAsync()).GetAsync("/users");
+        var response = await (await _factory.CreateAdminClientAsync()).GetAsync("/users");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    private async Task<HttpClient> CreateAdminClientAsync()
+    [Fact]
+    public async Task Users_list_has_typed_fields()
     {
-        var client = _factory.CreateClient();
-        var email = $"admin-{Guid.NewGuid():N}@example.com";
-        await client.RegisterAsync(email);
-        await _factory.WithDbAsync(async db =>
-        {
-            var user = await db.Users.SingleAsync(u => u.Email == email);
-            user.Role = "Admin";
-            await db.SaveChangesAsync();
-        });
-        // The role is read from the token, so log in again after the promotion
-        var login = await client.PostAsJsonAsync("/auth/login", new { email, password = ApiClientExtensions.DefaultPassword });
-        var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
-        Assert.Equal("Admin", auth.Role);
-        return _factory.CreateAuthorizedClient(auth.Token);
+        var adminClient = await _factory.CreateAdminClientAsync();
+
+        var users = await (await adminClient.GetAsync("/users")).Content.ReadFromJsonAsync<List<UserRow>>();
+
+        Assert.NotNull(users);
+        Assert.Contains(users!, u => u.Role == "Admin" && u.Email.StartsWith("admin-"));
     }
+
+    [Fact]
+    public async Task Admin_cannot_delete_themselves()
+    {
+        var email = $"admin-{Guid.NewGuid():N}@example.com";
+        var adminClient = await _factory.CreateAdminClientAsync(email);
+        var users = await (await adminClient.GetAsync("/users")).Content.ReadFromJsonAsync<List<UserRow>>();
+        var me = users!.Single(u => u.Email == email);
+
+        var response = await adminClient.DeleteAsync($"/users/{me.Id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private record UserRow(int Id, string Email, string Username, string Role);
 }

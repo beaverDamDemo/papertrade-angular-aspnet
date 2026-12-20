@@ -38,3 +38,9 @@ export type BacktestResultDto = Schemas['BacktestResultDto'];
 export type ScenarioResultDto = Schemas['ScenarioResultDto'];
 export type BacktestPointDto = Schemas['BacktestPointDto'];
 export type BacktestSummaryDto = Schemas['BacktestSummaryDto'];
+
+// Admin
+export type AdminUserDto = Schemas['AdminUserDto'];
+export type PriceStatusDto = Schemas['PriceStatusDto'];
+export type PriceRefreshResultDto = Schemas['PriceRefreshResultDto'];
+export type PriceRefreshItemDto = Schemas['PriceRefreshItemDto'];

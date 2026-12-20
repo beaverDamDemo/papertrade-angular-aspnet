@@ -28,4 +28,9 @@
     <Content Update="Data\Seed\etfs.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The admin price refresh reuses the importer's downloader as a linked source file (no shared library) -->
+    <Compile Include="..\tools\PaperTrade.PriceImporter\YahooDownloader.cs" Link="Services\Prices\YahooDownloader.cs" />
+  </ItemGroup>
+
 </Project>

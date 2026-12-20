@@ -595,12 +595,15 @@ action when stopping.
   regenerated (commit 6bc1443)
 - [x] M7.3 Strategy simulator page (period, up to 4 scenarios with allocation rows, preset, chart with optional
   dashed invested lines, summary table); 86 frontend tests; M7 pushed
+- [x] M8.1 `/admin/prices/status` + `/admin/prices/refresh` (PriceRefresh limit, once per 10 min app-wide), typed
+  `/users`, admins cannot delete themselves; admin page (users with delete, price status, refresh); 117 backend
+  and 91 frontend tests
 
 ### Blockers
 (none)
 
 ### Next action
-Start M8.1.
+Start M8.2.
 
 ---
 
@@ -672,3 +675,8 @@ One line each: date, decision, reason.
   (falls back to IP). The Auth policy is per IP and unaffected.
 - 2026-12-20: Strategy weights are edited in percent and sent as fractions; the form checks the 100% ± 0.1 sum
   and duplicates before sending. Server errors keyed `Scenarios[i].…` show under that scenario's card.
+- 2026-12-20: Admin refresh shares the importer's `YahooDownloader.cs` as a linked source file in the API csproj
+  (no shared library project): one copy of the download and week-snapping rules. It only appends weeks newer than
+  the stored latest week; stored weeks are never rewritten.
+- 2026-12-20: `UseRateLimiter` moved after `UseAuthorization`, so a non-admin gets 403 and cannot spend the
+  app-wide PriceRefresh permit.

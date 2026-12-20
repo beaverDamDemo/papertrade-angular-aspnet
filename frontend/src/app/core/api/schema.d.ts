@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/admin/prices/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PriceStatusDto"][];
+                        "application/json": components["schemas"]["PriceStatusDto"][];
+                        "text/json": components["schemas"]["PriceStatusDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/prices/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PriceRefreshResultDto"];
+                        "application/json": components["schemas"]["PriceRefreshResultDto"];
+                        "text/json": components["schemas"]["PriceRefreshResultDto"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -1133,7 +1218,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["AdminUserDto"][];
+                        "application/json": components["schemas"]["AdminUserDto"][];
+                        "text/json": components["schemas"]["AdminUserDto"][];
+                    };
                 };
             };
         };
@@ -1166,12 +1255,34 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -1184,6 +1295,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminUserDto: {
+            /** Format: int32 */
+            id: number;
+            email: string;
+            username: string;
+            role: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         AdvanceSimulationDto: {
             /** Format: int32 */
             weeks: number;
@@ -1346,6 +1466,29 @@ export interface components {
             date: string;
             /** Format: double */
             close: number;
+        };
+        PriceRefreshItemDto: {
+            symbol: string;
+            /** Format: int32 */
+            added: number;
+            /** Format: date */
+            latestDate?: string | null;
+            error?: string | null;
+        };
+        PriceRefreshResultDto: {
+            /** Format: int32 */
+            totalAdded: number;
+            items: components["schemas"]["PriceRefreshItemDto"][];
+        };
+        PriceStatusDto: {
+            symbol: string;
+            name: string;
+            /** Format: date */
+            firstDate?: string | null;
+            /** Format: date */
+            latestDate?: string | null;
+            /** Format: int32 */
+            count: number;
         };
         ProblemDetails: {
             type?: string | null;
