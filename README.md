@@ -2,6 +2,8 @@
 
 **Paper trading simulator for ETFs.** Start with virtual money, buy and sell ETFs, and see how your portfolio would have done, with no real money involved.
 
+**Live demo:** https://papertrade-angular-aspnet-frontend.vercel.app
+
 **Stack:** Angular · ASP.NET Core (.NET 9) · PostgreSQL · Entity Framework Core · JWT
 
 > Simulated trading for learning and demonstration only. Not financial advice.
@@ -34,14 +36,18 @@
 | Time machine: replay the market from a past date week by week | done |
 | Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | done |
 | Angular app: market, portfolio, trade history, time machine, strategies, admin | done |
-| CI (GitHub Actions): backend and frontend build and tests | done |
-| Deployment (runasp.net + Vercel) | prepared, not deployed: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| CI/CD (GitHub Actions): backend and frontend build and tests, backend deployment | done |
+| Deployment (runasp.net + Vercel) | live: [app](https://papertrade-angular-aspnet-frontend.vercel.app), [API health](https://papertrade-angular-aspnet-backend.runasp.net/health) |
 
 ## Screenshots
 
-_Screenshots will be added after the first deployment._
+| Market | Portfolio |
+|---|---|
+| ![Market list](docs/screenshots/market.png) | ![Portfolio page](docs/screenshots/portfolio.png) |
 
-<!-- e.g. docs/screenshots/portfolio.png, time-machine.png, strategies.png -->
+| Time machine | Strategy simulator |
+|---|---|
+| ![Time machine in October 2009](docs/screenshots/time-machine.png) | ![Strategy simulator form](docs/screenshots/strategies.png) |
 
 ## Repository structure
 
@@ -137,7 +143,10 @@ Copy the `appsettings.Example*.json` files and fill them in, or use user-secrets
 
 ## Deployment
 
-The backend targets runasp.net (IIS) and the frontend targets Vercel. Neither is deployed yet.
+The backend runs on runasp.net (IIS), the frontend on Vercel and the database on Aiven (PostgreSQL). A push to
+`master` redeploys both: the backend after CI passes, the frontend directly by Vercel. Database migrations are
+applied by hand.
+
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers publishing, the settings to configure, production migrations
 and a checklist.
 

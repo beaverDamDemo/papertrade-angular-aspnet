@@ -1,19 +1,22 @@
 # Deployment
 
 PaperTrade deploys as two parts: the ASP.NET Core API on **runasp.net** (Windows/IIS) and the Angular app on
-**Vercel**. Neither one is set up yet. This guide lists the steps and settings for when they are.
+**Vercel**, with the database on **Aiven** (PostgreSQL). All three are live since 2026-12-26:
+
+| Part | Where |
+|---|---|
+| Frontend | https://papertrade-angular-aspnet-frontend.vercel.app |
+| API | https://papertrade-angular-aspnet-backend.runasp.net (check `/health`) |
+| Database | Aiven PostgreSQL 17, database and login `papertrade` |
+
+A push to `master` redeploys both apps. The rest of this guide describes the setup, for changes or a new host.
 
 Run every command from the repo root in Git Bash.
 
-> **Database: decide this first.** The API uses **PostgreSQL** (Npgsql). If your runasp.net plan only offers
-> MS SQL Server or MySQL, you have two options:
->
-> 1. Keep PostgreSQL and use an external host, for example the free tier of Neon or Supabase. Nothing in the
->    code changes; only the connection string points outside runasp.net.
-> 2. Switch the EF Core provider. That is a code change: a new provider package, new migrations, and checks of
->    the snake_case naming and `numeric` column types.
->
-> Option 1 is the smaller step. This guide assumes PostgreSQL.
+> **Database:** the API needs **PostgreSQL** (Npgsql) and connects to an external host, so runasp.net only runs the
+> app. Give it its own login and database instead of the provider's admin user, each statement run separately:
+> `CREATE ROLE papertrade LOGIN PASSWORD '…'; GRANT papertrade TO CURRENT_USER;` then
+> `CREATE DATABASE papertrade OWNER papertrade;`
 
 ---
 
@@ -48,7 +51,8 @@ variables: edits to files on the server are lost. Migrations are **not** applied
 
 ### Settings
 
-Set these as environment variables in the runasp.net control panel. A double underscore stands for `:` in
+Set these as environment variables in the runasp.net control panel (**Scripting > Environment variables**), then
+restart the application. A double underscore stands for `:` in
 the config key. If the panel has no environment variables, add them to `web.config` under
 `<aspNetCore><environmentVariables>` **on the server only**. Never commit a `web.config` or
 `appsettings.Production.json` that contains real values; both are gitignored for that reason.
@@ -70,6 +74,10 @@ Optional settings: `Trading__StartingCash` (default 10000), `Trading__TradeFee` 
 
 `UseInMemory` must stay unset or `false` in production.
 
+`SeedAdmin__Email` takes exactly **one** address. To add another admin, restart with the next address, or change the
+role in the database; existing admins keep their role. The password is only used when the account is created. Once
+you can sign in, both `SeedAdmin__` settings can be removed.
+
 ### On first start
 
 On startup the API:
@@ -84,6 +92,8 @@ do not exist.
 
 ### Check
 
+- `Unhealthy` means the API runs but cannot reach the database: check the name and value of
+  `ConnectionStrings__PostgresConnection`. Error 500.30 means it did not start, usually a missing `Jwt__SecretKey`.
 - `https://<api-host>/health` answers `200 Healthy`. It also checks the database connection.
 - Swagger is only enabled in Development, so `/swagger` returns 404 in production. That is expected.
 
@@ -147,7 +157,7 @@ git checkout src/environments/environment.ts   # undo the generated file
 
 ## 4. Production checklist
 
-- [ ] Database chosen (external PostgreSQL, or a provider switch decided) and `migrate.sql` applied.
+- [ ] PostgreSQL database and login created, and `migrate.sql` applied.
 - [ ] `ASPNETCORE_ENVIRONMENT=Production`.
 - [ ] `Jwt__SecretKey` is random, at least 32 bytes, and not reused from development.
 - [ ] `Cors__AllowedOrigins__0` is exactly the Vercel origin (`https://`, no trailing slash).

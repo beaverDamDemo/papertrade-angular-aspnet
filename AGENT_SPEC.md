@@ -613,9 +613,8 @@ action when stopping.
 (none)
 
 ### Next action
-Deploy the backend (runasp.net) and frontend (Vercel) following docs/DEPLOYMENT.md; needs the owner's hosting
-accounts. The production database is ready: Aiven PostgreSQL 17, migrations applied and prices seeded 2026-12-26. Its
-connection string is `PAPERTRADE_DB_CONNECTION` in the gitignored root `.env`.
+None open. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
+(runasp.net), Aiven PostgreSQL 17. Details in docs/DEPLOYMENT.md.
 
 ---
 
