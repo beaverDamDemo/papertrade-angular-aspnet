@@ -33,6 +33,19 @@ Upload the contents of `publish/` to the site root, with Web Deploy (a publish p
 control panel) or FTP. If an upload replaces DLLs while the site is running, stop the site first or put an
 `app_offline.htm` file in the root.
 
+### Automatic deployment (GitHub Actions)
+
+Every push to `master` runs CI, and if the backend and frontend jobs pass, the `deploy-backend` job in
+`.github/workflows/ci.yml` publishes the API, uploads it with Web Deploy and checks `/health`. One-time setup:
+
+1. In the hosting control panel, open the website, then **Deploy** > **Visual Studio access**, and enable
+   **WebDeploy**. The card shows the site name (`siteXXXX`) and the password.
+2. In GitHub, under **Settings > Secrets and variables > Actions**, add two repository secrets:
+   `RUNASP_SITE` (the `siteXXXX` name) and `RUNASP_PASSWORD` (the Web Deploy password).
+
+Each deployment makes the site folder identical to the package, so keep settings in the panel's environment
+variables: edits to files on the server are lost. Migrations are **not** applied automatically (section 2).
+
 ### Settings
 
 Set these as environment variables in the runasp.net control panel. A double underscore stands for `:` in

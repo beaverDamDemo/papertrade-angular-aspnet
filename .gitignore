@@ -8,3 +8,7 @@ obj/
 appsettings.Development.json
 appsettings.Production.json
 desktop.ini
+
+# Backend upload package (a server web.config may hold secrets)
+/publish/
+/publish.zip

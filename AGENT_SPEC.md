@@ -613,8 +613,9 @@ action when stopping.
 (none)
 
 ### Next action
-None in this spec. Open owner decisions before deploying: the production database (runasp.net PostgreSQL
-availability, see docs/DEPLOYMENT.md) and the hosting accounts.
+Deploy the backend (runasp.net) and frontend (Vercel) following docs/DEPLOYMENT.md; needs the owner's hosting
+accounts. The production database is ready: Aiven PostgreSQL 17, migrations applied and prices seeded 2026-12-26. Its
+connection string is `PAPERTRADE_DB_CONNECTION` in the gitignored root `.env`.
 
 ---
 
@@ -698,3 +699,7 @@ One line each: date, decision, reason.
 - 2026-12-20: `set-api-url.mjs` lives in `frontend/scripts/` (Vercel's root directory is `frontend`) and rejects
   non-http(s) URLs as well as a missing variable. The production example config dropped its `Kestrel` section:
   IIS in-process hosting ignores it.
+- 2026-12-26: Production database is the owner's Aiven PostgreSQL, with a dedicated `papertrade` login owning a
+  `papertrade` database, so the app never runs as the Aiven admin user.
+- 2026-12-26: Pushes to `master` deploy the API to runasp.net from `ci.yml` after both CI jobs pass. It calls
+  `msdeploy` directly instead of the third-party action in the host's docs, so no other code sees the password.

@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on master: it may be in the middle of a deployment
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -47,3 +48,50 @@ jobs:
         run: npx ng build
       - name: Test
         run: npx ng test --watch=false
+
+  deploy-backend:
+    name: Deploy backend to runasp.net
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: windows-latest # has Web Deploy (msdeploy.exe) installed
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
+    env:
+      API_URL: https://papertrade-angular-aspnet-backend.runasp.net
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.0.x
+      - name: Publish
+        run: dotnet publish backend/PaperTrade.Api -c Release -o publish
+      - name: Upload with Web Deploy
+        env:
+          SITE: ${{ secrets.RUNASP_SITE }}
+          PASSWORD: ${{ secrets.RUNASP_PASSWORD }}
+        run: |
+          if (-not $env:SITE -or -not $env:PASSWORD) {
+            throw "Set the repository secrets RUNASP_SITE and RUNASP_PASSWORD (docs/DEPLOYMENT.md, section 1)."
+          }
+          $msdeploy = "$env:ProgramFiles\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          $source = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          $server = "https://$($env:SITE).siteasp.net:8172/msdeploy.axd?site=$($env:SITE)"
+          # AppOffline takes the app down during the upload, so its DLLs are not locked, and brings it back after.
+          # Files on the server that are not in the package are deleted.
+          & $msdeploy -verb:sync "-source:contentPath='$source'" `
+            "-dest:contentPath='$($env:SITE)',computerName='$server',userName='$($env:SITE)',password='$($env:PASSWORD)',authType='Basic'" `
+            -enableRule:AppOffline -retryAttempts:3 -retryInterval:3000
+          if ($LASTEXITCODE -ne 0) { throw "Web Deploy failed with exit code $LASTEXITCODE." }
+      - name: Check /health
+        shell: bash
+        run: |
+          for i in $(seq 1 12); do
+            body=$(curl -sSL -m 30 "$API_URL/health" || true)
+            if [ "$body" = "Healthy" ]; then echo "Healthy"; exit 0; fi
+            echo "Attempt $i: ${body:0:200}"
+            sleep 5
+          done
+          echo "::error::The API is not healthy after the deployment."
+          exit 1
