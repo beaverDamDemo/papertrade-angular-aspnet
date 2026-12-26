@@ -14,6 +14,9 @@
   since 2000. Sortable and filterable table, and a detail page with a 1Y/5Y/10Y/Max price chart and returns.
 - **ETF browser:** before buying, search and compare the funds: what each one holds, price chart, returns over 1 to
   10 years, biggest fall and your current position. The time machine shows it as of the simulated week.
+- **Explain my portfolio:** key risk figures calculated by the app, put into plain words by an AI model on your own
+  computer through [Ollama](https://ollama.com). Nothing is sent to an AI service. See
+  [Explain my portfolio](#explain-my-portfolio)
 - **Live portfolio:** start with $10,000 of virtual cash and buy or sell by shares or by dollar amount, with
   fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, value
   history, allocation, full trade history, and a reset button.
@@ -107,6 +110,18 @@ TypeScript API types are generated from the backend's Swagger document. With the
 ```
 cd frontend && npm run api:generate   # writes src/app/core/api/schema.d.ts
 ```
+
+## Explain my portfolio
+
+The browser talks directly to Ollama on `http://localhost:11434`; the backend is not involved. Without Ollama the dialog
+still shows the figures and the setup steps.
+
+1. Install Ollama and get a model: `ollama pull gemma4:12b` (tested on an RTX 3060 with 12 GB) or the smaller `qwen3:4b`.
+2. A local copy of the app works right away. To use the live site, allow its address, then quit and restart Ollama:
+   `setx OLLAMA_ORIGINS "https://papertrade-angular-aspnet-frontend.vercel.app"`. Do not use `*`: that lets every website
+   use your Ollama.
+
+The model only gets figures the app calculated, and is told not to give advice. It can still be wrong.
 
 ## Price data
 

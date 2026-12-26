@@ -59,6 +59,16 @@
   }
 }
 
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .mat-mdc-outlined-button {
+    background: #ffffff;
+  }
+}
+
 .table-wrap {
   overflow-x: auto;
 }

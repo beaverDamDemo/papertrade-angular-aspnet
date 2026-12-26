@@ -48,11 +48,18 @@
 <section aria-labelledby="holdings-title">
   <div class="section-head">
     <h2 id="holdings-title">Holdings</h2>
-    @if (!readOnly()) {
-      <button mat-flat-button type="button" (click)="trade.emit({ side: 'Buy' })">
-        <mat-icon>add</mat-icon> Buy an ETF
-      </button>
-    }
+    <div class="head-actions">
+      @if (explainable() && p.holdings.length > 0) {
+        <button mat-stroked-button type="button" (click)="explain.emit()">
+          <mat-icon>lightbulb</mat-icon> Explain my portfolio
+        </button>
+      }
+      @if (!readOnly()) {
+        <button mat-flat-button type="button" (click)="trade.emit({ side: 'Buy' })">
+          <mat-icon>add</mat-icon> Buy an ETF
+        </button>
+      }
+    </div>
   </div>
 
   @if (p.holdings.length === 0) {

@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { filter, map, switchMap } from 'rxjs';
+import { filter, finalize, forkJoin, map, switchMap } from 'rxjs';
 import { ALL_PRICES_FROM, MarketApi } from '../../core/api/market-api';
 import { TradeRequestDto } from '../../core/api/api-types';
 import { PortfolioApi } from '../../core/api/portfolio-api';
 import { Notifier } from '../../core/errors/notifier';
 import { errorMessage } from '../../core/errors/problem-details';
 import { Confirmer } from '../../shared/confirm-dialog';
+import { ExplainData, ExplainDialog } from '../explain/explain-dialog';
 import { TradeLauncher } from '../trading/trade-launcher';
 import { PortfolioView, TradeRequest } from './portfolio-view';
 
@@ -31,6 +33,8 @@ export const RECENT_TRADES = 5;
         [portfolio]="p"
         [history]="history.value() ?? []"
         [recentTrades]="recent.value()?.items ?? []"
+        [explainable]="true"
+        (explain)="explain()"
         (trade)="trade($event)"
         (reset)="reset()"
       />
@@ -43,6 +47,8 @@ export class PortfolioPage {
   private readonly launcher = inject(TradeLauncher);
   private readonly confirmer = inject(Confirmer);
   private readonly notifier = inject(Notifier);
+  private readonly dialog = inject(MatDialog);
+  private readonly preparing = signal(false);
 
   protected readonly portfolio = rxResource({ stream: () => this.api.get() });
   protected readonly history = rxResource({ stream: () => this.api.history() });
@@ -84,6 +90,33 @@ export class PortfolioPage {
       },
       error: (error: unknown) => this.notifier.error(error),
     });
+  }
+
+  /** Loads what the explanation is based on, then opens it. */
+  protected explain(): void {
+    const portfolio = this.portfolio.value();
+    if (!portfolio || portfolio.holdings.length === 0 || this.preparing()) return;
+
+    this.preparing.set(true);
+    forkJoin({
+      etfs: this.market.getEtfs(),
+      prices: forkJoin(
+        Object.fromEntries(portfolio.holdings.map((h) => [h.symbol, this.market.getPrices(h.symbol, ALL_PRICES_FROM)])),
+      ),
+    })
+      .pipe(finalize(() => this.preparing.set(false)))
+      .subscribe({
+        next: (data) =>
+          this.dialog.open<ExplainDialog, ExplainData>(ExplainDialog, {
+            data: { portfolio, ...data },
+            autoFocus: 'dialog',
+            restoreFocus: true,
+            width: '760px',
+            maxWidth: '96vw',
+            maxHeight: '92vh',
+          }),
+        error: (error: unknown) => this.notifier.error(error),
+      });
   }
 
   protected reset(): void {

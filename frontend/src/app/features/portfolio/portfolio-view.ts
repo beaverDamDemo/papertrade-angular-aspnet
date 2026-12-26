@@ -56,6 +56,10 @@ export class PortfolioView {
   /** Shows the reset button (live portfolio only; a simulation is deleted instead). */
   readonly resettable = input(true);
 
+  /** Shows "Explain my portfolio". Off for simulations: a language model knows what happened next. */
+  readonly explainable = input(false);
+
+  readonly explain = output<void>();
   readonly trade = output<TradeRequest>();
   readonly reset = output<void>();
 

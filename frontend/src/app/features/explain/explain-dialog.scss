@@ -1,0 +1,110 @@
+h3 {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 8px;
+}
+
+h4 {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-primary);
+  margin: 16px 0 4px;
+}
+
+section + section {
+  margin-top: 24px;
+}
+
+.small {
+  font: var(--mat-sys-body-small);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  > div {
+    padding: 10px 14px;
+    border: 1px solid var(--app-line);
+    border-radius: 12px;
+  }
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.share:not(:last-child)::after {
+  content: ' · ';
+}
+
+.loss {
+  color: var(--app-loss);
+  font-weight: 500;
+}
+
+section p {
+  margin: 0 0 8px;
+  font: var(--mat-sys-body-large);
+
+  &.item {
+    display: list-item;
+    list-style: disc;
+    margin-left: 20px;
+  }
+
+  &.small {
+    font: var(--mat-sys-body-small);
+  }
+}
+
+mat-progress-bar {
+  margin-bottom: 12px;
+}
+
+.note {
+  padding-top: 8px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+.setup {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+
+  li {
+    margin-bottom: 8px;
+  }
+}
+
+code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-highest);
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 24px;
+}
+
+.model {
+  width: 220px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}

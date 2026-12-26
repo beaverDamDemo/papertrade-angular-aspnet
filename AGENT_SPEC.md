@@ -741,3 +741,8 @@ One line each: date, decision, reason.
   rejected. ISINs and US-to-EU matches live in `etf-descriptions.ts`. Funds must have Monday-aligned bars at Yahoo
   (IDBT did not). CNDX has no prices for the week of 2025-12-29 at Yahoo: valuations carry the
   previous close and it cannot be traded in that week.
+- 2026-12-26: "Explain my portfolio" (`features/explain`, `core/ai/ollama.ts`): the browser calls the user's own Ollama, no
+  backend or cloud AI. The app calculates every figure (type/region split, funds with weekly correlation >= 0.9, biggest
+  fall of today's mix at fixed weights); the model only words them and must not give advice. Its answer is rendered as
+  text, never HTML. Live portfolio only: in the time machine a model would know the future. Qwen 3 needs `think: true`,
+  otherwise its reasoning ends up in the answer.
