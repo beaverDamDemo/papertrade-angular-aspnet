@@ -1,8 +1,5 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Angular Material 3 theme: `mat.theme()` defines the system CSS variables, the overrides turn them emerald.
+// Guide: https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
 html {
@@ -10,41 +7,80 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$green-palette,
+        tertiary: mat.$yellow-palette,
       ),
       typography: Roboto,
       density: 0,
     )
   );
+  @include mat.theme-overrides(
+    (
+      primary: #047857,
+      on-primary: #ffffff,
+      primary-container: #a7f3d0,
+      on-primary-container: #022c22,
+      secondary: #3f6656,
+      on-secondary: #ffffff,
+      secondary-container: #d1fae5,
+      on-secondary-container: #064e3b,
+      tertiary: #92400e,
+      surface: #f8fdfa,
+      on-surface: #10231b,
+      surface-variant: #dcebe3,
+      on-surface-variant: #43594f,
+      surface-container-lowest: #ffffff,
+      surface-container-low: #f3faf6,
+      surface-container: #ecf7f1,
+      surface-container-high: #e4f3eb,
+      surface-container-highest: #dceee5,
+      outline: #6b8378,
+      outline-variant: #cde2d7,
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      outlined-container-color: #ffffff,
+      outlined-container-shape: 18px,
+      outlined-outline-color: var(--app-line),
+      outlined-container-elevation: var(--app-shadow),
+    )
+  );
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      row-item-outline-color: var(--app-line),
+    )
+  );
+}
+
+// App-wide tokens
+:root {
+  // Gains and losses (always shown with a +/− sign too, never by colour alone)
+  --app-gain: #1b7a3a;
+  --app-loss: var(--mat-sys-error);
+
+  --app-gradient: linear-gradient(120deg, #064e3b 0%, #047857 60%, #0b8a63 100%);
+  --app-line: #d9ebe2;
+  --app-shadow: 0 1px 2px rgb(6 78 59 / 6%), 0 8px 24px rgb(6 78 59 / 7%);
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
 }
-// App-wide tokens: gains and losses (always shown with a +/− sign too, never by colour alone)
-:root {
-  --app-gain: #1b7a3a;
-  --app-loss: var(--mat-sys-error);
-}
 
 h1 {
-  font: var(--mat-sys-headline-small);
-  margin: 0 0 16px;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #064e3b;
+  margin: 0 0 12px;
 }
 
 .muted {
@@ -52,9 +88,44 @@ h1 {
 }
 
 // Numbers line up in tables
-.num {
+.num,
+.mat-mdc-cell.num,
+.mat-mdc-header-cell.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+// Every data table sits on its own raised white panel
+.table-wrap {
+  background: #ffffff;
+  border: 1px solid var(--app-line);
+  border-radius: 18px;
+  box-shadow: var(--app-shadow);
+
+  .mat-mdc-header-row {
+    background: var(--mat-sys-surface-container);
+  }
+
+  .mat-mdc-header-cell {
+    color: #064e3b;
+  }
+
+  tr:last-child > .mat-mdc-cell {
+    border-bottom: 0;
+  }
+}
+
+// ETF symbols as small green pills
+.ticker {
+  display: inline-block;
+  min-width: 38px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}

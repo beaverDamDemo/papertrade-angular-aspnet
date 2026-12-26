@@ -17,7 +17,7 @@ export function canvasSupported(): boolean {
 }
 
 /** Series colours, readable on the light Material surface. */
-export const CHART_COLORS = ['#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#ad1457', '#5d4037', '#455a64'];
+export const CHART_COLORS = ['#047857', '#1565c0', '#ef6c00', '#6a1b9a', '#65a30d', '#ad1457', '#5d4037', '#455a64'];
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const usdCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });

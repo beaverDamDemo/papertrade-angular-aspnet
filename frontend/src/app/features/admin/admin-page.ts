@@ -33,7 +33,7 @@ import { Confirmer } from '../../shared/confirm-dialog';
         @if (list.length === 0) {
           <p class="empty">No users.</p>
         } @else {
-          <div class="table-scroll">
+          <div class="table-wrap">
             <table mat-table [dataSource]="list">
               <ng-container matColumnDef="username">
                 <th mat-header-cell *matHeaderCellDef>Username</th>
@@ -97,11 +97,11 @@ import { Confirmer } from '../../shared/confirm-dialog';
         <p role="alert">{{ message(error) }} <button mat-button type="button" (click)="prices.reload()">Retry</button></p>
       }
       @if (prices.value(); as list) {
-        <div class="table-scroll">
+        <div class="table-wrap">
           <table mat-table [dataSource]="list">
             <ng-container matColumnDef="symbol">
               <th mat-header-cell *matHeaderCellDef>Symbol</th>
-              <td mat-cell *matCellDef="let p"><strong>{{ p.symbol }}</strong></td>
+              <td mat-cell *matCellDef="let p"><strong class="ticker">{{ p.symbol }}</strong></td>
             </ng-container>
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Name</th>
@@ -129,7 +129,7 @@ import { Confirmer } from '../../shared/confirm-dialog';
   styles: `
     section { margin-bottom: 32px; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .table-scroll { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; }
     .num { text-align: right; }
     .small { font-size: 0.85rem; }

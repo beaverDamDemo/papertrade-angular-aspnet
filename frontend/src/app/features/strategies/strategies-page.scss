@@ -80,6 +80,11 @@
   margin: 16px 0 8px;
 }
 
+// Readable on top of the landscape
+.actions .mat-mdc-button {
+  background: rgb(255 255 255 / 85%);
+}
+
 .form-error {
   color: var(--mat-sys-error);
 }

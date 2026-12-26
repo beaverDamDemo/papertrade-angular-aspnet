@@ -141,6 +141,7 @@ export const RECENT_TRADES = 5;
       background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
     }
     mat-tab-group { margin-top: 8px; }
+    app-portfolio-view, app-trades-table { display: flex; flex-direction: column; padding: 16px 4px 24px; }
     @media (max-width: 599px) {
       .now { text-align: left; }
       .now .date { font-size: 1.5rem; }

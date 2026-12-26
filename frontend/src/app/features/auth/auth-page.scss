@@ -1,7 +1,14 @@
 .auth-card {
   max-width: 420px;
-  margin: 24px auto;
+  margin: 48px auto;
   overflow: hidden;
+
+  // Green band along the top edge
+  &::before {
+    content: '';
+    height: 8px;
+    background: var(--app-gradient);
+  }
 }
 
 h1 {

@@ -43,6 +43,16 @@ describe('Shell', () => {
     expect(navText(el)).toContain('Admin');
   });
 
+  it('labels the name of admins only', async () => {
+    const el = await render(makeTestToken({ name: 'alice', role: 'Admin' }));
+    expect(el.querySelector('.admin-badge')?.textContent).toBe('admin');
+  });
+
+  it('shows no admin label for normal users', async () => {
+    const el = await render(makeTestToken({ name: 'alice' }));
+    expect(el.querySelector('.admin-badge')).toBeNull();
+  });
+
   it('shows the progress bar while requests run', async () => {
     const el = await render(null);
     const tracker = TestBed.inject(LoadingTracker);

@@ -22,6 +22,17 @@
   .small {
     font: var(--mat-sys-body-small);
   }
+
+  .hero {
+    background: var(--app-gradient);
+    border-color: transparent;
+    color: #ffffff;
+
+    .label,
+    .muted {
+      color: #d1fae5;
+    }
+  }
 }
 
 .charts {
@@ -40,6 +51,7 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  margin-bottom: 12px;
 
   h2 {
     font: var(--mat-sys-title-large);

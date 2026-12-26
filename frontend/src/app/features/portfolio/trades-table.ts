@@ -23,7 +23,7 @@ import { SignedValue } from '../../shared/signed-value';
         </ng-container>
         <ng-container matColumnDef="symbol">
           <th mat-header-cell *matHeaderCellDef>ETF</th>
-          <td mat-cell *matCellDef="let t"><strong>{{ t.symbol }}</strong></td>
+          <td mat-cell *matCellDef="let t"><strong class="ticker">{{ t.symbol }}</strong></td>
         </ng-container>
         <ng-container matColumnDef="quantity">
           <th mat-header-cell *matHeaderCellDef class="num">Shares</th>

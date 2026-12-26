@@ -30,7 +30,10 @@
             <mat-icon>menu</mat-icon>
           </button>
         }
-        <a class="brand" routerLink="/">{{ appName }}</a>
+        <a class="brand" routerLink="/">
+          <img src="favicon.svg" alt="" width="32" height="32" />
+          {{ appName }}
+        </a>
 
         @if (!narrow() && links().length) {
           <nav class="links" aria-label="Main">
@@ -46,6 +49,9 @@
           <button mat-button type="button" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
             <mat-icon>account_circle</mat-icon>
             <span class="username">{{ user.name }}</span>
+            @if (auth.isAdmin()) {
+              <span class="admin-badge">admin</span>
+            }
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <div class="menu-email" mat-menu-item disabled>{{ user.email }}</div>
@@ -65,6 +71,9 @@
         }
       </div>
     </header>
+
+    <!-- Decorative landscape behind every page -->
+    <img class="scenery" src="nature.svg" alt="" />
 
     <main class="page">
       <router-outlet />

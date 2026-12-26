@@ -703,3 +703,6 @@ One line each: date, decision, reason.
   `papertrade` database, so the app never runs as the Aiven admin user.
 - 2026-12-26: Pushes to `master` deploy the API to runasp.net from `ci.yml` after both CI jobs pass. It calls
   `msdeploy` directly instead of the third-party action in the host's docs, so no other code sees the password.
+- 2026-12-26: Emerald theme at the owner's request: Material system tokens and shared `--app-*` tokens, `.table-wrap`
+  panels and `.ticker` pills live in `styles.scss`. Losses stay red; admins get an "admin" label by their name.
+  `public/nature.svg` is a fixed decorative landscape behind every page; keep it pale so text stays readable.
