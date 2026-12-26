@@ -17,8 +17,7 @@ describe('TradeDialog', () => {
     execute = vi.fn(() => result);
     const data: TradeDialogData = {
       side: 'Buy',
-      symbol: 'TEST1',
-      etfs: etfSummaries,
+      etf: etfSummaries[0],
       portfolio,
       execute: execute as unknown as TradeDialogData['execute'],
     };

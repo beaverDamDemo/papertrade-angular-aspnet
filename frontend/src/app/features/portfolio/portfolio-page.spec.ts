@@ -5,7 +5,8 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Confirmer } from '../../shared/confirm-dialog';
-import { emptyPortfolio, history, portfolio, trades } from '../../testing/fixtures';
+import { emptyPortfolio, etfSummaries, history, portfolio, trades } from '../../testing/fixtures';
+import { TradeLauncher } from '../trading/trade-launcher';
 import { PortfolioPage } from './portfolio-page';
 
 describe('PortfolioPage', () => {
@@ -37,6 +38,25 @@ describe('PortfolioPage', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Portfolio');
     expect(el.textContent).toContain('$10,099.00');
     expect(el.textContent).toContain('TEST1');
+  });
+
+  it('opens the ETF browser from "Buy an ETF"', async () => {
+    const { fixture, http } = await render();
+    const browse = vi.spyOn(TestBed.inject(TradeLauncher), 'browse').mockReturnValue(of(undefined));
+
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Buy an ETF'))!.click();
+    http.expectOne(`${environment.apiUrl}/etfs`).flush(etfSummaries);
+
+    expect(browse.mock.calls[0][0].etfs).toEqual(etfSummaries);
+  });
+
+  it('opens the order form directly for a holding', async () => {
+    const { fixture } = await render();
+    const open = vi.spyOn(TestBed.inject(TradeLauncher), 'open').mockReturnValue(of(undefined));
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Sell TEST1"]')!.click();
+
+    expect(open.mock.calls[0][0]).toMatchObject({ side: 'Sell', etf: { symbol: 'TEST1', latestPrice: 110 } });
   });
 
   it('resets after confirmation', async () => {

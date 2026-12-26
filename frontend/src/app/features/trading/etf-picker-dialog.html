@@ -1,0 +1,114 @@
+<h2 mat-dialog-title>Choose an ETF to buy</h2>
+
+<mat-dialog-content class="content">
+  @if (showList()) {
+    <section class="list" aria-label="ETFs">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Search</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [value]="filter()" (input)="filter.set($any($event.target).value)" placeholder="e.g. bond, gold, technology" />
+      </mat-form-field>
+      <div class="list-head muted" aria-hidden="true"><span>Fund</span><span>Price · 1 year</span></div>
+      <ul>
+        @for (e of visible(); track e.symbol) {
+          <li>
+            <button type="button" class="item" [attr.aria-pressed]="e.symbol === selected()?.symbol" (click)="select(e.symbol)">
+              <span class="ticker">{{ e.symbol }}</span>
+              <span class="about">
+                <span class="name">{{ e.name }}</span>
+                <span class="muted small">{{ assetClassLabel(e.assetClass) }} · {{ e.region }}</span>
+              </span>
+              <span class="num">
+                {{ e.latestPrice | currency: 'USD' }}<br />
+                <app-signed-value class="small" [value]="e.change1Y" format="percent" />
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="muted empty">No ETFs match the search.</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (selected(); as e) {
+    <section class="details" [attr.aria-label]="'Details of ' + e.symbol">
+      @if (narrow()) {
+        <button mat-button type="button" class="back" (click)="select(null)"><mat-icon>arrow_back</mat-icon> All ETFs</button>
+      }
+      <header>
+        <div>
+          <h3><span class="ticker">{{ e.symbol }}</span> {{ e.name }}</h3>
+          <div class="muted">
+            {{ assetClassLabel(e.assetClass) }} · {{ e.region }}
+            @if (firstDate(); as first) {
+              · prices since {{ first | date: 'MMM y' }}
+            }
+          </div>
+        </div>
+        <div class="num">
+          <div class="price">{{ e.latestPrice | currency: 'USD' }}</div>
+          <div class="muted small">Week of {{ e.latestDate | date: 'mediumDate' }}</div>
+        </div>
+      </header>
+
+      @if (description(); as text) {
+        <p class="description">{{ text }}</p>
+      }
+
+      @if (prices.error(); as error) {
+        <p role="alert">{{ message(error) }} <button mat-button type="button" (click)="prices.reload()">Retry</button></p>
+      } @else {
+        <div class="chart">
+          <mat-button-toggle-group [value]="range()" (change)="range.set($event.value)" aria-label="Price range" hideSingleSelectionIndicator>
+            @for (r of ranges; track r) {
+              <mat-button-toggle [value]="r">{{ r }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          <div class="loading">
+            @if (prices.isLoading()) {
+              <mat-progress-bar mode="indeterminate" aria-label="Loading prices" />
+            }
+          </div>
+          <app-line-chart [labels]="chartLabels()" [series]="chartSeries()" [ariaLabel]="e.symbol + ' weekly price, ' + range()" />
+        </div>
+
+        <dl class="stats">
+          @for (r of returns(); track r.label) {
+            <div>
+              <dt>{{ r.label }}</dt>
+              <dd><app-signed-value [value]="r.value" format="percent" /></dd>
+            </div>
+          }
+          <div>
+            <dt>Biggest fall</dt>
+            <dd>
+              @if (fall(); as f) {
+                <app-signed-value [value]="f.change" format="percent" />
+                <span class="muted small">{{ f.from | date: 'MMM y' }} – {{ f.to | date: 'MMM y' }}</span>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+      }
+      <p class="muted small">Prices include reinvested dividends. Past returns do not predict future ones.</p>
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="foot">
+  <span class="muted">
+    Cash {{ data.portfolio.cash | currency: 'USD' }}
+    @if (holding(); as h) {
+      · You hold {{ h.quantity | number: '1.0-6' }} {{ h.symbol }} ({{ h.weight | percent: '1.0-1' }} of your portfolio)
+    }
+  </span>
+  <span class="buttons">
+    <button mat-button type="button" mat-dialog-close>Close</button>
+    @if (selected(); as e) {
+      <button mat-flat-button type="button" (click)="buy(e)">Buy {{ e.symbol }}</button>
+    }
+  </span>
+</mat-dialog-actions>

@@ -1,7 +1,7 @@
 @if (submitting()) {
   <mat-progress-bar mode="indeterminate" />
 }
-<h2 mat-dialog-title>Trade</h2>
+<h2 mat-dialog-title>Trade {{ data.etf.symbol }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <mat-dialog-content class="content">
@@ -10,24 +10,11 @@
       <mat-button-toggle value="Sell">Sell</mat-button-toggle>
     </mat-button-toggle-group>
 
-    @if (data.etfs.length > 1) {
-      <mat-form-field>
-        <mat-label>ETF</mat-label>
-        <mat-select formControlName="symbol">
-          @for (e of data.etfs; track e.symbol) {
-            <mat-option [value]="e.symbol">{{ e.symbol }} · {{ e.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-
-    @if (etf(); as e) {
-      <p class="facts">
-        <strong>{{ e.symbol }}</strong> {{ e.name }}<br />
-        Price {{ e.latestPrice | currency: 'USD' }} · You hold {{ held() | number: '1.0-6' }} ·
-        Cash {{ data.portfolio.cash | currency: 'USD' }}
-      </p>
-    }
+    <p class="facts">
+      <strong>{{ data.etf.symbol }}</strong> {{ data.etf.name }}<br />
+      Price {{ data.etf.latestPrice | currency: 'USD' }} · You hold {{ held | number: '1.0-6' }} ·
+      Cash {{ data.portfolio.cash | currency: 'USD' }}
+    </p>
 
     <mat-button-toggle-group formControlName="mode" aria-label="Order size in" class="mode" hideSingleSelectionIndicator>
       <mat-button-toggle value="shares">Shares</mat-button-toggle>
@@ -44,7 +31,7 @@
           <mat-error>Must be greater than 0.</mat-error>
         }
       </mat-form-field>
-      @if (form.controls.side.value === 'Sell' && held() > 0) {
+      @if (form.controls.side.value === 'Sell' && held > 0) {
         <button mat-button type="button" (click)="sellAll()">Sell all</button>
       }
     </div>

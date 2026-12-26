@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { filter, map, Observable, of, switchMap } from 'rxjs';
-import { MarketApi } from '../../core/api/market-api';
+import { filter, map, switchMap } from 'rxjs';
+import { ALL_PRICES_FROM, MarketApi } from '../../core/api/market-api';
+import { TradeRequestDto } from '../../core/api/api-types';
 import { PortfolioApi } from '../../core/api/portfolio-api';
 import { Notifier } from '../../core/errors/notifier';
 import { errorMessage } from '../../core/errors/problem-details';
 import { Confirmer } from '../../shared/confirm-dialog';
-import { TradableEtf } from '../trading/trade-dialog';
 import { TradeLauncher } from '../trading/trade-launcher';
 import { PortfolioView, TradeRequest } from './portfolio-view';
 
@@ -53,33 +53,37 @@ export class PortfolioPage {
     const portfolio = this.portfolio.value();
     if (!portfolio) return;
 
-    // A holding already carries its latest price; otherwise offer the whole market
+    const execute = (order: TradeRequestDto) => this.api.trade(order);
+    // A holding goes straight to the order form (it carries its latest price); otherwise browse the market first
     const holding = portfolio.holdings.find((h) => h.symbol === request.symbol);
-    const etfs$: Observable<TradableEtf[]> = holding
-      ? of([{ symbol: holding.symbol, name: holding.name, latestPrice: holding.price }])
-      : this.market.getEtfs();
+    const result$ = holding
+      ? this.launcher.open({
+          side: request.side,
+          etf: { symbol: holding.symbol, name: holding.name, latestPrice: holding.price },
+          portfolio,
+          execute,
+        })
+      : this.market.getEtfs().pipe(
+          switchMap((etfs) =>
+            this.launcher.browse({
+              etfs,
+              symbol: request.symbol,
+              portfolio,
+              prices: (symbol) => this.market.getPrices(symbol, ALL_PRICES_FROM),
+              execute,
+            }),
+          ),
+        );
 
-    etfs$
-      .pipe(
-        switchMap((etfs) =>
-          this.launcher.open({
-            side: request.side,
-            symbol: request.symbol,
-            etfs,
-            portfolio,
-            execute: (order) => this.api.trade(order),
-          }),
-        ),
-      )
-      .subscribe({
-        next: (result) => {
-          if (!result) return;
-          this.portfolio.set(result.portfolio);
-          this.history.reload();
-          this.recent.reload();
-        },
-        error: (error: unknown) => this.notifier.error(error),
-      });
+    result$.subscribe({
+      next: (result) => {
+        if (!result) return;
+        this.portfolio.set(result.portfolio);
+        this.history.reload();
+        this.recent.reload();
+      },
+      error: (error: unknown) => this.notifier.error(error),
+    });
   }
 
   protected reset(): void {

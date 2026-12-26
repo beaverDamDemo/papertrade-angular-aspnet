@@ -65,18 +65,18 @@ describe('SimulationPage', () => {
     expect(el.querySelector('.advance')).toBeNull();
   });
 
-  it('trades from the market tab through the simulation endpoint', async () => {
+  it('opens the ETF browser from the market tab, with prices and trades of the simulation', async () => {
     const { fixture, http, el } = await render();
-    const open = vi.spyOn(TestBed.inject(TradeLauncher), 'open').mockReturnValue(of(undefined));
+    const open = vi.spyOn(TestBed.inject(TradeLauncher), 'browse').mockReturnValue(of(undefined));
 
-    // TEST2 is not held, so the dialog gets this week's whole market
     [...el.querySelectorAll<HTMLElement>('tr.mat-mdc-row')].find((r) => r.textContent?.includes('TEST2'))!.click();
     await fixture.whenStable();
 
     const data = open.mock.calls[0][0];
-    expect(data.side).toBe('Buy');
     expect(data.symbol).toBe('TEST2');
     expect(data.etfs).toEqual(etfSummaries);
+    data.prices('TEST2').subscribe();
+    http.expectOne((r) => r.url === `${base}/etfs/TEST2/prices` && r.params.get('from') === '2000-01-01').flush([]);
     data.execute({ symbol: 'TEST2', side: 'Buy', quantity: 1 }).subscribe();
     expect(http.expectOne({ method: 'POST', url: `${base}/trades` }).request.body).toEqual({ symbol: 'TEST2', side: 'Buy', quantity: 1 });
   });

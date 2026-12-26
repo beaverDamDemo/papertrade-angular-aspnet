@@ -7,15 +7,15 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
-import { finalize, Observable, of, switchMap } from 'rxjs';
-import { EtfSummaryDto, SimulationDto, TradeResultDto } from '../../core/api/api-types';
+import { finalize, of, switchMap } from 'rxjs';
+import { EtfSummaryDto, SimulationDto, TradeRequestDto, TradeResultDto } from '../../core/api/api-types';
+import { ALL_PRICES_FROM } from '../../core/api/market-api';
 import { SimulationApi } from '../../core/api/simulation-api';
 import { Notifier } from '../../core/errors/notifier';
 import { errorMessage } from '../../core/errors/problem-details';
 import { EtfTable } from '../market/etf-table';
 import { PortfolioView, TradeRequest } from '../portfolio/portfolio-view';
 import { TradesTable } from '../portfolio/trades-table';
-import { TradableEtf } from '../trading/trade-dialog';
 import { TradeLauncher } from '../trading/trade-launcher';
 
 export interface AdvanceStep {
@@ -93,9 +93,9 @@ export const RECENT_TRADES = 5;
             @if (market.error(); as error) {
               <p role="alert">{{ message(error) }} <button mat-button (click)="market.reload()">Retry</button></p>
             }
-            <p class="muted">Prices for the week of {{ sim.currentDate | date: 'mediumDate' }}. Pick an ETF to trade it.</p>
+            <p class="muted">Prices for the week of {{ sim.currentDate | date: 'mediumDate' }}. Pick an ETF to see its details and buy it.</p>
             @if (market.hasValue()) {
-              <app-etf-table [etfs]="market.value()" actionLabel="Trade" (selected)="tradeFromMarket($event)" />
+              <app-etf-table [etfs]="market.value()" actionLabel="Show details" (selected)="tradeFromMarket($event)" />
             }
           </ng-template>
         </mat-tab>
@@ -224,11 +224,25 @@ export class SimulationPage {
   }
 
   protected tradeFromMarket(etf: EtfSummaryDto): void {
-    this.openTrade({ side: 'Buy', symbol: etf.symbol });
+    this.browse(etf.symbol);
   }
 
+  /** A holding goes straight to the order form (it carries this week's price); otherwise browse the market first. */
   protected trade(request: TradeRequest): void {
-    this.openTrade(request);
+    const sim = this.simulation.value();
+    const holding = sim?.portfolio.holdings.find((h) => h.symbol === request.symbol);
+    if (!sim || !holding) {
+      this.browse(request.symbol);
+      return;
+    }
+    this.launcher
+      .open({
+        side: request.side,
+        etf: { symbol: holding.symbol, name: holding.name, latestPrice: holding.price },
+        portfolio: sim.portfolio,
+        execute: this.executeIn(sim),
+      })
+      .subscribe((result) => result && this.applyTrade(sim, result));
   }
 
   protected changePage(event: PageEvent): void {
@@ -236,27 +250,20 @@ export class SimulationPage {
     this.pageSize.set(event.pageSize);
   }
 
-  private openTrade(request: TradeRequest): void {
+  private browse(symbol?: string): void {
     const sim = this.simulation.value();
     if (!sim) return;
 
-    // A holding carries the current week's price; otherwise offer this week's market
-    const holding = sim.portfolio.holdings.find((h) => h.symbol === request.symbol);
-    const etfs$: Observable<TradableEtf[]> = holding
-      ? of([{ symbol: holding.symbol, name: holding.name, latestPrice: holding.price }])
-      : this.market.hasValue()
-        ? of(this.market.value())
-        : this.api.market(sim.id);
-
+    const etfs$ = this.market.hasValue() ? of(this.market.value()) : this.api.market(sim.id);
     etfs$
       .pipe(
         switchMap((etfs) =>
-          this.launcher.open({
-            side: request.side,
-            symbol: request.symbol,
+          this.launcher.browse({
             etfs,
+            symbol,
             portfolio: sim.portfolio,
-            execute: (order) => this.api.trade(sim.id, order),
+            prices: (s) => this.api.prices(sim.id, s, ALL_PRICES_FROM),
+            execute: this.executeIn(sim),
           }),
         ),
       )
@@ -264,6 +271,10 @@ export class SimulationPage {
         next: (result) => result && this.applyTrade(sim, result),
         error: (error: unknown) => this.notifier.error(error),
       });
+  }
+
+  private executeIn(sim: SimulationDto) {
+    return (order: TradeRequestDto) => this.api.trade(sim.id, order);
   }
 
   private applyTrade(sim: SimulationDto, result: TradeResultDto): void {

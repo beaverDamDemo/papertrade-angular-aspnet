@@ -8,7 +8,6 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { finalize, Observable } from 'rxjs';
 import { PortfolioDto, TradeRequestDto, TradeResultDto, TradeSide } from '../../core/api/api-types';
 import { Notifier } from '../../core/errors/notifier';
@@ -24,9 +23,7 @@ export interface TradableEtf {
 
 export interface TradeDialogData {
   side: TradeSide;
-  /** Preselected ETF; the user can still switch when `etfs` has more than one. */
-  symbol?: string;
-  etfs: TradableEtf[];
+  etf: TradableEtf;
   portfolio: PortfolioDto;
   /** Sends the order to the right endpoint (live portfolio or simulation). */
   execute: (request: TradeRequestDto) => Observable<TradeResultDto>;
@@ -45,7 +42,6 @@ export interface TradeDialogData {
     MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     MatProgressBarModule,
   ],
   templateUrl: './trade-dialog.html',
@@ -58,7 +54,6 @@ export class TradeDialog {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     side: this.data.side,
-    symbol: [this.data.symbol ?? this.data.etfs[0]?.symbol ?? '', Validators.required],
     mode: 'shares' as TradeMode,
     // Shares or USD depending on mode; null while the input is empty
     value: new FormControl<number | null>(null, [Validators.required, Validators.min(0.000001)]),
@@ -69,27 +64,23 @@ export class TradeDialog {
 
   private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
-  protected readonly etf = computed(() => this.data.etfs.find((e) => e.symbol === this.values().symbol));
-  protected readonly held = computed(
-    () => this.data.portfolio.holdings.find((h) => h.symbol === this.values().symbol)?.quantity ?? 0,
-  );
+  protected readonly held =
+    this.data.portfolio.holdings.find((h) => h.symbol === this.data.etf.symbol)?.quantity ?? 0;
   protected readonly estimate = computed(() => {
     const v = this.values();
-    const etf = this.etf();
-    if (!etf) return null;
     return estimateTrade({
       side: v.side ?? 'Buy',
       mode: v.mode ?? 'shares',
       value: v.value ?? null,
-      price: etf.latestPrice,
+      price: this.data.etf.latestPrice,
       fee: this.data.portfolio.tradeFee,
       cash: this.data.portfolio.cash,
-      held: this.held(),
+      held: this.held,
     });
   });
 
   protected sellAll(): void {
-    this.form.patchValue({ side: 'Sell', mode: 'shares', value: this.held() });
+    this.form.patchValue({ side: 'Sell', mode: 'shares', value: this.held });
   }
 
   protected submit(): void {
@@ -97,9 +88,9 @@ export class TradeDialog {
       this.form.markAllAsTouched();
       return;
     }
-    const { side, symbol, mode, value } = this.form.getRawValue();
+    const { side, mode, value } = this.form.getRawValue();
     const request: TradeRequestDto = {
-      symbol,
+      symbol: this.data.etf.symbol,
       side,
       quantity: mode === 'shares' ? value : null,
       amount: mode === 'amount' ? value : null,

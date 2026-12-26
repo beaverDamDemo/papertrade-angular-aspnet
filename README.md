@@ -12,6 +12,8 @@
 
 - **Market:** 17 US-listed ETFs (stocks, bonds, real estate, gold, international) with weekly adjusted closes
   since 2000. Sortable and filterable table, and a detail page with a 1Y/5Y/10Y/Max price chart and returns.
+- **ETF browser:** before buying, search and compare the funds: what each one holds, price chart, returns over 1 to
+  10 years, biggest fall and your current position. The time machine shows it as of the simulated week.
 - **Live portfolio:** start with $10,000 of virtual cash and buy or sell by shares or by dollar amount, with
   fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, value
   history, allocation, full trade history, and a reset button.

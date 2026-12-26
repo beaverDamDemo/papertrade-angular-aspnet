@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EtfDetailDto, EtfSummaryDto, PricePointDto } from './api-types';
 
+/** Earlier than any stored price: asks for the full history instead of the default 5 years. */
+export const ALL_PRICES_FROM = '2000-01-01';
+
 /** Public market data: /etfs. */
 @Injectable({ providedIn: 'root' })
 export class MarketApi {

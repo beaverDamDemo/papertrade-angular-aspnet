@@ -16,6 +16,7 @@ import { LineChart } from '../../shared/charts/line-chart';
 import { addYears } from '../../shared/dates';
 import { SignedValue } from '../../shared/signed-value';
 import { TradeLauncher } from '../trading/trade-launcher';
+import { etfDescription } from './etf-descriptions';
 import { assetClassLabel } from './etf-table';
 
 export type PriceRange = '1Y' | '5Y' | '10Y' | 'Max';
@@ -52,6 +53,7 @@ export class EtfDetailPage {
   protected readonly ranges: PriceRange[] = ['1Y', '5Y', '10Y', 'Max'];
   protected readonly range = signal<PriceRange>('5Y');
   protected readonly assetClassLabel = assetClassLabel;
+  protected readonly description = computed(() => etfDescription(this.symbol().toUpperCase()));
   protected readonly message = errorMessage;
 
   protected readonly etf = rxResource({
@@ -82,7 +84,7 @@ export class EtfDetailPage {
     const portfolio = this.portfolio.value();
     if (!etf || !portfolio) return;
     this.trades
-      .open({ side, symbol: etf.symbol, etfs: [etf], portfolio, execute: (r) => this.portfolioApi.trade(r) })
+      .open({ side, etf, portfolio, execute: (r) => this.portfolioApi.trade(r) })
       .subscribe((result) => {
         if (result) this.portfolio.set(result.portfolio);
       });

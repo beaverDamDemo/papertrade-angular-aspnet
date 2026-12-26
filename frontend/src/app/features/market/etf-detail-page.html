@@ -22,6 +22,9 @@
       <div class="muted">Week of {{ e.latestDate | date: 'mediumDate' }} · <app-signed-value [value]="e.change1W" format="percent" /> 1W</div>
     </div>
   </header>
+  @if (description(); as text) {
+    <p>{{ text }}</p>
+  }
 
   <div class="actions">
     <button mat-flat-button type="button" (click)="trade('Buy')" [disabled]="!portfolio.hasValue()">Buy</button>

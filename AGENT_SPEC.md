@@ -705,3 +705,5 @@ One line each: date, decision, reason.
 - 2026-12-26: Emerald theme at the owner's request: Material system tokens and shared `--app-*` tokens, `.table-wrap`
   panels and `.ticker` pills live in `styles.scss`. Losses stay red; admins get an "admin" label by their name.
   `public/nature.svg` is a fixed decorative landscape behind every page; keep it pale so text stays readable.
+- 2026-12-26: Buying starts in `EtfPickerDialog` (list + details) instead of an ETF dropdown; the trade dialog now takes one
+  ETF. Its returns are computed from the price series (`shared/price-stats.ts`), so a simulation cannot leak the future.
