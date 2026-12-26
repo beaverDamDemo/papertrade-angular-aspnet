@@ -13,6 +13,10 @@ public class YahooDownloader
     private const long Period1 = 946857600;
     private const int MaxAttempts = 3;
 
+    // European (UCITS) funds: their US-dollar lines on the London exchange, which Yahoo lists with an ".L" suffix
+    private static readonly HashSet<string> LondonSymbols =
+        ["CSPX", "CNDX", "IWDA", "VWRA", "EIMI", "VEUD", "WSML", "IUIT", "VHYD", "AGGU", "IBTA", "IGLN"];
+
     private readonly HttpClient _http;
     private readonly Action<string> _log;
 
@@ -26,7 +30,7 @@ public class YahooDownloader
     public async Task<DownloadResult?> DownloadAsync(string symbol, DateOnly today)
     {
         var period2 = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var url = $"https://query1.finance.yahoo.com/v8/finance/chart/{Uri.EscapeDataString(symbol)}" +
+        var url = $"https://query1.finance.yahoo.com/v8/finance/chart/{Uri.EscapeDataString(YahooSymbol(symbol))}" +
                   $"?interval=1wk&period1={Period1}&period2={period2}&events=div,split";
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
@@ -49,11 +53,18 @@ public class YahooDownloader
         return null;
     }
 
+    public static string YahooSymbol(string symbol) => LondonSymbols.Contains(symbol) ? symbol + ".L" : symbol;
+
     private DownloadResult Parse(string symbol, JsonElement root, DateOnly today)
     {
         var result = root.GetProperty("chart").GetProperty("result")[0];
         var meta = result.GetProperty("meta");
         var longName = meta.TryGetProperty("longName", out var ln) ? ln.GetString() : null;
+
+        // Portfolios are in US dollars and nothing converts currencies
+        var currency = meta.TryGetProperty("currency", out var cur) ? cur.GetString() : null;
+        if (currency != "USD")
+            throw new InvalidDataException($"prices are in {currency ?? "an unknown currency"}, expected USD");
 
         // Bars are stamped at midnight exchange time. meta.gmtoffset is today's offset only (it ignores daylight
         // saving in older weeks), so convert with the exchange time zone instead.

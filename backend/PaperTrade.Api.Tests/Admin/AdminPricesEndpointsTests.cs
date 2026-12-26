@@ -62,7 +62,7 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
 
         var status = await (await admin.GetAsync("/admin/prices/status")).ReadAsync<List<PriceStatusDto>>();
 
-        Assert.Equal(32, status.Count);
+        Assert.Equal(44, status.Count);
         var agg = status.Single(s => s.Symbol == "AGG");
         int count = 0;
         await _factory.WithDbAsync(async db => count = await db.EtfPrices.CountAsync(p => p.Etf!.Symbol == "AGG"));
@@ -83,7 +83,7 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.ReadAsync<PriceRefreshResultDto>();
         Assert.Equal(2, result.TotalAdded);
-        Assert.Equal(32, result.Items.Count);
+        Assert.Equal(44, result.Items.Count);
         var spy = result.Items.Single(i => i.Symbol == "SPY");
         Assert.Equal(2, spy.Added);
         Assert.Equal(spyLatest.AddDays(14), spy.LatestDate);

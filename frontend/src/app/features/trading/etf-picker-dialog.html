@@ -16,6 +16,9 @@
           }
         </mat-chip-listbox>
       }
+      @if (hasEuFunds) {
+        <mat-checkbox [checked]="euOnly()" (change)="euOnly.set($event.checked)">Only funds for EU investors</mat-checkbox>
+      }
       <div class="list-head muted" aria-hidden="true"><span>Fund</span><span>Price · 1 year</span></div>
       <ul>
         @for (e of visible(); track e.symbol) {
@@ -24,7 +27,7 @@
               <span class="ticker">{{ e.symbol }}</span>
               <span class="about">
                 <span class="name">{{ e.name }}</span>
-                <span class="muted small">{{ assetClassLabel(e.assetClass) }} · {{ e.region }}</span>
+                <span class="muted small">{{ assetClassLabel(e.assetClass) }} · {{ e.region }}{{ euIsin(e.symbol) ? ' · EU fund' : '' }}</span>
               </span>
               <span class="num">
                 {{ e.latestPrice | currency: 'USD' }}<br />
@@ -62,6 +65,16 @@
 
       @if (description(); as text) {
         <p class="description">{{ text }}</p>
+      }
+      @if (isin(); as code) {
+        <p class="eu"><span class="eu-badge">EU</span> Set up for EU investors. ISIN {{ code }}</p>
+      } @else if (hasEuFunds) {
+        <p class="eu muted">
+          US fund, normally not sold to private investors in the EU.
+          @if (alternative(); as alt) {
+            <button mat-button type="button" (click)="select(alt.symbol)">See the EU version, {{ alt.symbol }}</button>
+          }
+        </p>
       }
 
       @if (prices.error(); as error) {

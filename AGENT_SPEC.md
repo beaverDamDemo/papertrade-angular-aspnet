@@ -237,7 +237,7 @@ the service.
 
 ## 8. Price data
 
-### 8.1 ETF universe (32 funds, all with weekly history before 2008)
+### 8.1 ETF universe (44 funds; the 32 US ones have weekly history before 2008)
 
 | Symbol | Name | AssetClass | Region |
 |---|---|---|---|
@@ -273,6 +273,18 @@ the service.
 | HYG | iShares iBoxx $ High Yield Corporate Bond ETF | Bond | US |
 | SLV | iShares Silver Trust | Commodity | Global |
 | DBC | Invesco DB Commodity Index Tracking Fund | Commodity | Global |
+| CSPX | iShares Core S&P 500 UCITS ETF USD (Acc) | Equity | US |
+| CNDX | iShares NASDAQ 100 UCITS ETF USD (Acc) | Equity | US |
+| IUIT | iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc) | Equity | US |
+| IWDA | iShares Core MSCI World UCITS ETF USD (Acc) | Equity | Developed |
+| VWRA | Vanguard FTSE All-World UCITS ETF USD Accumulation | Equity | Global |
+| VHYD | Vanguard FTSE All-World High Dividend Yield UCITS ETF USD Distributing | Equity | Global |
+| WSML | iShares MSCI World Small Cap UCITS ETF USD (Acc) | Equity | Developed |
+| VEUD | Vanguard FTSE Developed Europe UCITS ETF | Equity | Europe |
+| EIMI | iShares Core MSCI EM IMI UCITS ETF USD (Acc) | Equity | Emerging |
+| AGGU | iShares Core Global Aggregate Bond UCITS ETF USD Hedged (Acc) | Bond | Global |
+| IBTA | iShares $ Treasury Bond 1-3yr UCITS ETF USD (Acc) | Bond | US |
+| IGLN | iShares Physical Gold ETC | Commodity | Global |
 
 Use the `longName` from Yahoo's response if it differs slightly; log it.
 
@@ -724,3 +736,8 @@ One line each: date, decision, reason.
   ETF. Its returns are computed from the price series (`shared/price-stats.ts`), so a simulation cannot leak the future.
 - 2026-12-26: 15 funds added (32 total) to cover sectors, styles, bond types, Europe, Japan and commodities. Their CSVs
   end at the same week as the older ones: the market list and simulations need one common latest week.
+- 2026-12-26: 12 UCITS funds added because the owner (EU) cannot buy the US ones for real. Their US-dollar London lines are
+  used (Yahoo suffix `.L`, mapped in `YahooDownloader`), so nothing needs currency conversion; other currencies are
+  rejected. ISINs and US-to-EU matches live in `etf-descriptions.ts`. Funds must have Monday-aligned bars at Yahoo
+  (IDBT did not). CNDX has no prices for the week of 2025-12-29 at Yahoo: valuations carry the
+  previous close and it cannot be traded in that week.

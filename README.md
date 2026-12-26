@@ -10,7 +10,7 @@
 
 ## Features
 
-- **Market:** 32 US-listed ETFs (stocks, bonds, real estate, commodities, international) with weekly adjusted closes
+- **Market:** 44 ETFs (32 US-listed, 12 UCITS funds for EU investors) with weekly adjusted closes in US dollars
   since 2000. Sortable and filterable table, and a detail page with a 1Y/5Y/10Y/Max price chart and returns.
 - **ETF browser:** before buying, search and compare the funds: what each one holds, price chart, returns over 1 to
   10 years, biggest fall and your current position. The time machine shows it as of the simulated week.
@@ -33,7 +33,7 @@
 | Part | State |
 |---|---|
 | Backend foundation: auth (JWT), roles, rate limiting, ProblemDetails errors, health checks, migrations, WebSocket | done |
-| Market data: 32 ETFs, weekly adjusted closes since 2000, `/etfs` endpoints | done |
+| Market data: 44 ETFs, weekly adjusted closes since 2000, `/etfs` endpoints | done |
 | ETF trading API: buy/sell, portfolio and profit/loss, transaction history, value history | done |
 | Time machine: replay the market from a past date week by week | done |
 | Strategy simulator: lump sum vs monthly investing, rebalancing, fee comparison | done |
@@ -110,7 +110,7 @@ cd frontend && npm run api:generate   # writes src/app/core/api/schema.d.ts
 
 ## Price data
 
-Weekly adjusted closes (dividends reinvested) for 32 ETFs come from the Yahoo Finance chart API. They are
+Weekly adjusted closes (dividends reinvested) for 44 ETFs come from the Yahoo Finance chart API. They are
 downloaded once into `backend/PaperTrade.Api/Data/Seed/` (`etfs.json` + `prices/{SYMBOL}.csv`, committed) and
 loaded into the database at startup. The running app never calls Yahoo, except when an admin clicks
 "Download new weeks" on the Admin page. To refresh the files:

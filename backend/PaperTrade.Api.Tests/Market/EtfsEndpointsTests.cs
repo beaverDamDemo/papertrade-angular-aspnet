@@ -25,7 +25,7 @@ public class EtfsEndpointsTests : IClassFixture<PaperTradeApiFactory>
         var etfs = await _client.GetFromJsonAsync<List<EtfSummaryDto>>("/etfs", Json);
 
         Assert.NotNull(etfs);
-        Assert.Equal(32, etfs.Count);
+        Assert.Equal(44, etfs.Count);
         Assert.Equal(etfs.Select(e => e.Symbol).Order(), etfs.Select(e => e.Symbol));
         Assert.All(etfs, e =>
         {

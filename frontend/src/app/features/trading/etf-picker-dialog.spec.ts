@@ -66,6 +66,19 @@ describe('EtfPickerDialog', () => {
     expect(symbols()).toEqual(['TEST1', 'TEST2']);
   });
 
+  it('can show only EU funds and links a US fund to its EU version', async () => {
+    const [spy, cspx] = ['SPY', 'CSPX'].map((symbol) => ({ ...etfSummaries[0], symbol }));
+    const { fixture, el, click } = await render({ etfs: [spy, cspx] });
+    expect(el.querySelector('.details')?.textContent).toContain('normally not sold to private investors in the EU');
+
+    await click('See the EU version, CSPX');
+    expect(el.querySelector('.details')?.textContent).toContain('IE00B5BMR087');
+
+    el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await fixture.whenStable();
+    expect([...el.querySelectorAll('.item .ticker')].map((t) => t.textContent)).toEqual(['CSPX']);
+  });
+
   it('stays open when the order is cancelled and closes after a purchase', async () => {
     const cancelled = await render({ symbol: 'TEST2' });
     await cancelled.click('Buy TEST2');

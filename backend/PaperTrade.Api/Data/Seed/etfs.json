@@ -190,5 +190,77 @@
     "name": "Invesco DB Commodity Index Tracking Fund",
     "assetClass": "Commodity",
     "region": "Global"
+  },
+  {
+    "symbol": "CSPX",
+    "name": "iShares Core S&P 500 UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "CNDX",
+    "name": "iShares NASDAQ 100 UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "IUIT",
+    "name": "iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "IWDA",
+    "name": "iShares Core MSCI World UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "Developed"
+  },
+  {
+    "symbol": "VWRA",
+    "name": "Vanguard FTSE All-World UCITS ETF USD Accumulation",
+    "assetClass": "Equity",
+    "region": "Global"
+  },
+  {
+    "symbol": "VHYD",
+    "name": "Vanguard FTSE All-World High Dividend Yield UCITS ETF USD Distributing",
+    "assetClass": "Equity",
+    "region": "Global"
+  },
+  {
+    "symbol": "WSML",
+    "name": "iShares MSCI World Small Cap UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "Developed"
+  },
+  {
+    "symbol": "VEUD",
+    "name": "Vanguard FTSE Developed Europe UCITS ETF",
+    "assetClass": "Equity",
+    "region": "Europe"
+  },
+  {
+    "symbol": "EIMI",
+    "name": "iShares Core MSCI EM IMI UCITS ETF USD (Acc)",
+    "assetClass": "Equity",
+    "region": "Emerging"
+  },
+  {
+    "symbol": "AGGU",
+    "name": "iShares Core Global Aggregate Bond UCITS ETF USD Hedged (Acc)",
+    "assetClass": "Bond",
+    "region": "Global"
+  },
+  {
+    "symbol": "IBTA",
+    "name": "iShares $ Treasury Bond 1-3yr UCITS ETF USD (Acc)",
+    "assetClass": "Bond",
+    "region": "US"
+  },
+  {
+    "symbol": "IGLN",
+    "name": "iShares Physical Gold ETC",
+    "assetClass": "Commodity",
+    "region": "Global"
   }
 ]

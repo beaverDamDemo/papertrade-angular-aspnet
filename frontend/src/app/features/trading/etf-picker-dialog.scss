@@ -33,6 +33,18 @@
   margin-top: 10px;
 }
 
+.eu {
+  margin: 0 0 12px;
+}
+
+.eu-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-medium);
+}
+
 .list-head {
   display: flex;
   justify-content: space-between;

@@ -58,7 +58,7 @@ public class FutureLeakTests : IClassFixture<PaperTradeApiFactory>, IAsyncLifeti
 
         var market = await (await client.GetAsync($"/simulations/{sim.Id}/market")).ReadAsync<List<EtfSummaryDto>>();
 
-        Assert.Equal(32, market.Count);
+        Assert.Equal(32, market.Count); // the 12 EU funds started later
         Assert.DoesNotContain(market, e => e.Symbol == "TEST1");
         Assert.All(market, e => Assert.Equal(Start, e.LatestDate));
         Assert.Equal(await CloseAsync("SPY", Start), market.Single(e => e.Symbol == "SPY").LatestPrice);

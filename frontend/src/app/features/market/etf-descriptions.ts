@@ -32,6 +32,51 @@ const DESCRIPTIONS: Record<string, string> = {
   SLV: 'Physical silver held in vaults. Pays no income, and usually swings much more than gold.',
   DBC: 'A mix of commodities such as oil, metals and farm products, held through futures contracts. Can rise with inflation, and long periods of losses are common.',
   VNQ: 'US real estate companies that own offices, apartments, shops, warehouses and similar property. Sensitive to interest rates.',
+
+  CSPX: 'About 500 of the largest US companies. The European counterpart of SPY. Dividends are reinvested inside the fund.',
+  CNDX: 'About 100 of the largest non-financial companies on the Nasdaq exchange. The European counterpart of QQQ. Dividends are reinvested inside the fund.',
+  IUIT: 'US technology companies from the S&P 500. Close to XLK. One sector only, so less spread out than a broad fund.',
+  IWDA: 'Large and medium companies in developed countries worldwide, most of them American. No emerging markets. Dividends are reinvested inside the fund.',
+  VWRA: 'Large and medium companies from the whole world, developed and emerging, in one fund. The US is the largest part. Dividends are reinvested inside the fund.',
+  VHYD: 'Companies worldwide that pay above-average dividends, often banks, energy and consumer goods. The fund pays the dividends out.',
+  WSML: 'Smaller companies in developed countries worldwide. Usually swings more than funds with large companies.',
+  VEUD: 'Companies across developed Europe, such as the UK, France, Switzerland and Germany. Close to VGK. The fund pays its dividends out.',
+  EIMI: 'Large, medium and small companies in emerging markets, such as China, Taiwan and India. Close to EEM and VWO. Dividends are reinvested inside the fund.',
+  AGGU: 'Good-quality bonds from governments and companies worldwide, protected against currency changes for US-dollar investors. Usually much steadier than stocks.',
+  IBTA: 'US government bonds with 1 to 3 years left. The European counterpart of SHY: calm, with modest returns. Interest is reinvested inside the fund.',
+  IGLN: 'Physical gold held in vaults, for European investors. Technically an ETC, not an ETF. Pays no income.',
 };
+
+/** Funds set up for EU investors, with their ISIN: tickers differ between exchanges, the ISIN does not. */
+const EU_ISINS: Record<string, string> = {
+  CSPX: 'IE00B5BMR087',
+  CNDX: 'IE00B53SZB19',
+  IUIT: 'IE00B3WJKG14',
+  IWDA: 'IE00B4L5Y983',
+  VWRA: 'IE00BK5BQT80',
+  VHYD: 'IE00B8GKDB10',
+  WSML: 'IE00BF4RFH31',
+  VEUD: 'IE00B945VV12',
+  EIMI: 'IE00BKM4GZ66',
+  AGGU: 'IE00BDBRDM35',
+  IBTA: 'IE00B3VWN179',
+  IGLN: 'IE00B4ND3602',
+};
+
+/** The closest EU fund for a US one, where there is a good match. */
+const EU_ALTERNATIVES: Record<string, string> = {
+  SPY: 'CSPX',
+  QQQ: 'CNDX',
+  XLK: 'IUIT',
+  VGK: 'VEUD',
+  EEM: 'EIMI',
+  VWO: 'EIMI',
+  SHY: 'IBTA',
+  GLD: 'IGLN',
+};
+
+/** Null for funds that are not set up for EU investors. */
+export const euIsin = (symbol: string): string | null => EU_ISINS[symbol] ?? null;
+export const euAlternative = (symbol: string): string | null => EU_ALTERNATIVES[symbol] ?? null;
 
 export const etfDescription = (symbol: string): string | null => DESCRIPTIONS[symbol] ?? null;

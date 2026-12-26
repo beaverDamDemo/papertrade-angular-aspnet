@@ -29,7 +29,7 @@ dotnet publish backend/PaperTrade.Api -c Release -o publish
 ```
 
 `publish/` then contains `PaperTrade.Api.dll`, a generated `web.config` for IIS, `appsettings.json` and
-`Data/Seed/` (`etfs.json` and 32 price CSVs). The project never publishes `appsettings.Development.json` or the
+`Data/Seed/` (`etfs.json` and 44 price CSVs). The project never publishes `appsettings.Development.json` or the
 `appsettings.Example*.json` files, so local secrets stay on your machine.
 
 Upload the contents of `publish/` to the site root, with Web Deploy (a publish profile from the runasp.net
@@ -164,7 +164,7 @@ git checkout src/environments/environment.ts   # undo the generated file
 - [ ] The API is served over HTTPS (runasp.net provides a certificate for its subdomain) and the frontend's
       `PAPERTRADE_API_URL` uses `https://`.
 - [ ] `SeedAdmin__Email` and `SeedAdmin__Password` are set, and signing in as that user shows the Admin menu.
-- [ ] `publish/Data/Seed/prices/` contains 32 CSV files and `publish/Data/Seed/etfs.json` exists.
+- [ ] `publish/Data/Seed/prices/` contains 44 CSV files and `publish/Data/Seed/etfs.json` exists.
 - [ ] `https://<api-host>/health` answers 200.
 - [ ] From the deployed frontend: register, buy an ETF, open the time machine and run a backtest.
 - [ ] No real secrets in git (`git grep -i password` shows placeholders only).

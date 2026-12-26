@@ -6,6 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -17,7 +18,7 @@ import { addYears } from '../../shared/dates';
 import { injectNarrow } from '../../shared/narrow';
 import { annualizedReturn, biggestFall } from '../../shared/price-stats';
 import { SignedValue } from '../../shared/signed-value';
-import { etfDescription } from '../market/etf-descriptions';
+import { euAlternative, euIsin, etfDescription } from '../market/etf-descriptions';
 import { assetClassLabel } from '../market/etf-table';
 
 export interface EtfPickerData {
@@ -51,6 +52,7 @@ const TYPE_LABELS: Record<string, string> = { Equity: 'Stocks', Bond: 'Bonds', C
     PercentPipe,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
     MatChipsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -71,12 +73,16 @@ export class EtfPickerDialog {
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly assetClassLabel = assetClassLabel;
   protected readonly message = errorMessage;
+  protected readonly euIsin = euIsin;
   protected readonly narrow = injectNarrow('(max-width: 799.98px)');
 
   protected readonly filter = signal('');
   /** Asset class shown in the list, or 'All'. */
   protected readonly type = signal('All');
   protected readonly types = TYPE_ORDER.filter((t) => this.data.etfs.some((e) => e.assetClass === t));
+  /** Only funds set up for EU investors. */
+  protected readonly euOnly = signal(false);
+  protected readonly hasEuFunds = this.data.etfs.some((e) => euIsin(e.symbol));
   protected readonly range = signal<Range>('5Y');
   /** Null: nothing chosen yet. Wide screens then show the first ETF, narrow ones the list. */
   private readonly chosen = signal<string | null>(this.data.symbol ?? null);
@@ -84,9 +90,11 @@ export class EtfPickerDialog {
   protected readonly visible = computed(() => {
     const text = this.filter().trim().toLowerCase();
     const type = this.type();
+    const euOnly = this.euOnly();
     return this.data.etfs.filter((e) =>
       (type === 'All' || e.assetClass === type) &&
-      `${e.symbol} ${e.name} ${assetClassLabel(e.assetClass)} ${e.region} ${etfDescription(e.symbol) ?? ''}`
+      (!euOnly || euIsin(e.symbol) !== null) &&
+      `${e.symbol} ${e.name} ${assetClassLabel(e.assetClass)} ${e.region} ${etfDescription(e.symbol) ?? ''} ${euIsin(e.symbol) ?? ''}`
         .toLowerCase()
         .includes(text),
     );
@@ -96,6 +104,12 @@ export class EtfPickerDialog {
   );
   protected readonly showList = computed(() => !this.narrow() || !this.selected());
   protected readonly description = computed(() => etfDescription(this.selected()?.symbol ?? ''));
+  protected readonly isin = computed(() => euIsin(this.selected()?.symbol ?? ''));
+  /** The EU counterpart, if it can be bought here (in a simulation it may not exist yet). */
+  protected readonly alternative = computed(() => {
+    const symbol = euAlternative(this.selected()?.symbol ?? '');
+    return this.data.etfs.find((e) => e.symbol === symbol) ?? null;
+  });
   protected readonly holding = computed(() =>
     this.data.portfolio.holdings.find((h) => h.symbol === this.selected()?.symbol),
   );
