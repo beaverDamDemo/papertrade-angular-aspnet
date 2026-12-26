@@ -8,6 +8,14 @@
         <mat-icon matPrefix>search</mat-icon>
         <input matInput [value]="filter()" (input)="filter.set($any($event.target).value)" placeholder="e.g. bond, gold, technology" />
       </mat-form-field>
+      @if (types.length > 1) {
+        <mat-chip-listbox class="types" aria-label="Type of ETF" [value]="type()" (change)="type.set($event.value ?? 'All')" hideSingleSelectionIndicator>
+          <mat-chip-option value="All">All</mat-chip-option>
+          @for (t of types; track t) {
+            <mat-chip-option [value]="t">{{ typeLabels[t] }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      }
       <div class="list-head muted" aria-hidden="true"><span>Fund</span><span>Price · 1 year</span></div>
       <ul>
         @for (e of visible(); track e.symbol) {
@@ -25,7 +33,7 @@
             </button>
           </li>
         } @empty {
-          <li class="muted empty">No ETFs match the search.</li>
+          <li class="muted empty">No ETFs match.</li>
         }
       </ul>
     </section>

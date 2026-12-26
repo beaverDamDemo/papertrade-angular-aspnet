@@ -2,7 +2,7 @@ namespace PaperTrade.PriceImporter;
 
 public record EtfSeed(string Symbol, string Name, string AssetClass, string Region);
 
-/// <summary>The 17 ETFs PaperTrade offers (AGENT_SPEC.md section 8.1), all with weekly history before 2008.</summary>
+/// <summary>The 32 ETFs PaperTrade offers (AGENT_SPEC.md section 8.1), all with weekly history before 2008.</summary>
 public static class EtfUniverse
 {
     public static readonly IReadOnlyList<EtfSeed> Funds =
@@ -24,5 +24,20 @@ public static class EtfUniverse
         new("SHY", "iShares 1-3 Year Treasury Bond ETF", "Bond", "US"),
         new("GLD", "SPDR Gold Shares", "Commodity", "Global"),
         new("VNQ", "Vanguard Real Estate ETF", "RealEstate", "US"),
+        new("XLV", "Health Care Select Sector SPDR Fund", "Equity", "US"),
+        new("XLP", "Consumer Staples Select Sector SPDR Fund", "Equity", "US"),
+        new("XLU", "Utilities Select Sector SPDR Fund", "Equity", "US"),
+        new("XLI", "Industrial Select Sector SPDR Fund", "Equity", "US"),
+        new("XLY", "Consumer Discretionary Select Sector SPDR Fund", "Equity", "US"),
+        new("VUG", "Vanguard Growth ETF", "Equity", "US"),
+        new("VTV", "Vanguard Value ETF", "Equity", "US"),
+        new("VIG", "Vanguard Dividend Appreciation ETF", "Equity", "US"),
+        new("VGK", "Vanguard FTSE Europe ETF", "Equity", "Europe"),
+        new("EWJ", "iShares MSCI Japan ETF", "Equity", "Japan"),
+        new("IEF", "iShares 7-10 Year Treasury Bond ETF", "Bond", "US"),
+        new("TIP", "iShares TIPS Bond ETF", "Bond", "US"),
+        new("HYG", "iShares iBoxx $ High Yield Corporate Bond ETF", "Bond", "US"),
+        new("SLV", "iShares Silver Trust", "Commodity", "Global"),
+        new("DBC", "Invesco DB Commodity Index Tracking Fund", "Commodity", "Global"),
     ];
 }

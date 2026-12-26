@@ -237,7 +237,7 @@ the service.
 
 ## 8. Price data
 
-### 8.1 ETF universe (17 funds, all with weekly history before 2008)
+### 8.1 ETF universe (32 funds, all with weekly history before 2008)
 
 | Symbol | Name | AssetClass | Region |
 |---|---|---|---|
@@ -258,6 +258,21 @@ the service.
 | SHY | iShares 1-3 Year Treasury Bond ETF | Bond | US |
 | GLD | SPDR Gold Shares | Commodity | Global |
 | VNQ | Vanguard Real Estate ETF | RealEstate | US |
+| XLV | State Street Health Care Select Sector SPDR ETF | Equity | US |
+| XLP | State Street Consumer Staples Select Sector SPDR ETF | Equity | US |
+| XLU | State Street Utilities Select Sector SPDR ETF | Equity | US |
+| XLI | State Street Industrial Select Sector SPDR ETF | Equity | US |
+| XLY | State Street Consumer Discretionary Select Sector SPDR ETF | Equity | US |
+| VUG | Vanguard Morningstar Growth ETF | Equity | US |
+| VTV | Vanguard Morningstar Value ETF | Equity | US |
+| VIG | Vanguard Dividend Appreciation Index Fund ETF Shares | Equity | US |
+| VGK | Vanguard FTSE Europe ETF | Equity | Europe |
+| EWJ | iShares MSCI Japan ETF | Equity | Japan |
+| IEF | iShares 7-10 Year Treasury Bond ETF | Bond | US |
+| TIP | iShares TIPS Bond ETF | Bond | US |
+| HYG | iShares iBoxx $ High Yield Corporate Bond ETF | Bond | US |
+| SLV | iShares Silver Trust | Commodity | Global |
+| DBC | Invesco DB Commodity Index Tracking Fund | Commodity | Global |
 
 Use the `longName` from Yahoo's response if it differs slightly; log it.
 
@@ -707,3 +722,5 @@ One line each: date, decision, reason.
   `public/nature.svg` is a fixed decorative landscape behind every page; keep it pale so text stays readable.
 - 2026-12-26: Buying starts in `EtfPickerDialog` (list + details) instead of an ETF dropdown; the trade dialog now takes one
   ETF. Its returns are computed from the price series (`shared/price-stats.ts`), so a simulation cannot leak the future.
+- 2026-12-26: 15 funds added (32 total) to cover sectors, styles, bond types, Europe, Japan and commodities. Their CSVs
+  end at the same week as the older ones: the market list and simulations need one common latest week.

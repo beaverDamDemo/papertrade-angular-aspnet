@@ -100,5 +100,95 @@
     "name": "Vanguard Real Estate Index Fund ETF Shares",
     "assetClass": "RealEstate",
     "region": "US"
+  },
+  {
+    "symbol": "XLV",
+    "name": "State Street Health Care Select Sector SPDR ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "XLP",
+    "name": "State Street Consumer Staples Select Sector SPDR ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "XLU",
+    "name": "State Street Utilities Select Sector SPDR ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "XLI",
+    "name": "State Street Industrial Select Sector SPDR ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "XLY",
+    "name": "State Street Consumer Discretionary Select Sector SPDR ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "VUG",
+    "name": "Vanguard Morningstar Growth ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "VTV",
+    "name": "Vanguard Morningstar Value ETF",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "VIG",
+    "name": "Vanguard Dividend Appreciation Index Fund ETF Shares",
+    "assetClass": "Equity",
+    "region": "US"
+  },
+  {
+    "symbol": "VGK",
+    "name": "Vanguard FTSE Europe ETF",
+    "assetClass": "Equity",
+    "region": "Europe"
+  },
+  {
+    "symbol": "EWJ",
+    "name": "iShares MSCI Japan ETF",
+    "assetClass": "Equity",
+    "region": "Japan"
+  },
+  {
+    "symbol": "IEF",
+    "name": "iShares 7-10 Year Treasury Bond ETF",
+    "assetClass": "Bond",
+    "region": "US"
+  },
+  {
+    "symbol": "TIP",
+    "name": "iShares TIPS Bond ETF",
+    "assetClass": "Bond",
+    "region": "US"
+  },
+  {
+    "symbol": "HYG",
+    "name": "iShares iBoxx $ High Yield Corporate Bond ETF",
+    "assetClass": "Bond",
+    "region": "US"
+  },
+  {
+    "symbol": "SLV",
+    "name": "iShares Silver Trust",
+    "assetClass": "Commodity",
+    "region": "Global"
+  },
+  {
+    "symbol": "DBC",
+    "name": "Invesco DB Commodity Index Tracking Fund",
+    "assetClass": "Commodity",
+    "region": "Global"
   }
 ]

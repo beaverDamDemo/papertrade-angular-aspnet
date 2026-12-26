@@ -3,6 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementR
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,6 +34,9 @@ export interface EtfPickerData {
 const RANGES = ['1Y', '5Y', '10Y', 'Max'] as const;
 type Range = (typeof RANGES)[number];
 
+const TYPE_ORDER = ['Equity', 'Bond', 'Commodity', 'RealEstate'];
+const TYPE_LABELS: Record<string, string> = { Equity: 'Stocks', Bond: 'Bonds', Commodity: 'Commodities', RealEstate: 'Real estate' };
+
 /**
  * Browse and compare ETFs before buying: a filterable list next to the details of the selected fund. On narrow
  * screens the two are separate steps. Stays open when the order form is cancelled; closes after a purchase.
@@ -47,6 +51,7 @@ type Range = (typeof RANGES)[number];
     PercentPipe,
     MatButtonModule,
     MatButtonToggleModule,
+    MatChipsModule,
     MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
@@ -63,18 +68,24 @@ export class EtfPickerDialog {
   private readonly dialogRef = inject<MatDialogRef<EtfPickerDialog, TradeResultDto>>(MatDialogRef);
 
   protected readonly ranges = RANGES;
+  protected readonly typeLabels = TYPE_LABELS;
   protected readonly assetClassLabel = assetClassLabel;
   protected readonly message = errorMessage;
   protected readonly narrow = injectNarrow('(max-width: 799.98px)');
 
   protected readonly filter = signal('');
+  /** Asset class shown in the list, or 'All'. */
+  protected readonly type = signal('All');
+  protected readonly types = TYPE_ORDER.filter((t) => this.data.etfs.some((e) => e.assetClass === t));
   protected readonly range = signal<Range>('5Y');
   /** Null: nothing chosen yet. Wide screens then show the first ETF, narrow ones the list. */
   private readonly chosen = signal<string | null>(this.data.symbol ?? null);
 
   protected readonly visible = computed(() => {
     const text = this.filter().trim().toLowerCase();
+    const type = this.type();
     return this.data.etfs.filter((e) =>
+      (type === 'All' || e.assetClass === type) &&
       `${e.symbol} ${e.name} ${assetClassLabel(e.assetClass)} ${e.region} ${etfDescription(e.symbol) ?? ''}`
         .toLowerCase()
         .includes(text),

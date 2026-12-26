@@ -55,6 +55,17 @@ describe('EtfPickerDialog', () => {
     expect([...el.querySelectorAll('.item .ticker')].map((t) => t.textContent)).toEqual(['TEST2']);
   });
 
+  it('narrows the list to one type and back to all', async () => {
+    const { el, click } = await render();
+    const symbols = () => [...el.querySelectorAll('.item .ticker')].map((t) => t.textContent);
+
+    expect(el.querySelector('.mat-mdc-chip-selected')?.textContent).toContain('All');
+    await click('Bonds');
+    expect(symbols()).toEqual(['TEST2']);
+    await click('All');
+    expect(symbols()).toEqual(['TEST1', 'TEST2']);
+  });
+
   it('stays open when the order is cancelled and closes after a purchase', async () => {
     const cancelled = await render({ symbol: 'TEST2' });
     await cancelled.click('Buy TEST2');
