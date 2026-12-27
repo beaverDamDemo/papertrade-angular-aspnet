@@ -644,7 +644,7 @@ action when stopping.
 (none)
 
 ### Next action
-Apply migration `AddEtfDailyPrices` to production **before** pushing the daily-price commit, then push. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
+None open. Migration `AddEtfDailyPrices` was applied to production on 2026-12-27. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
 (runasp.net), Aiven PostgreSQL 17. Details in docs/DEPLOYMENT.md.
 
 ---
