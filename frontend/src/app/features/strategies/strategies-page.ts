@@ -29,11 +29,13 @@ import {
   PRESET_SCENARIOS,
   scenarioForm,
   ScenarioForm,
+  ScenarioValues,
   ServerErrors,
   splitServerErrors,
   StrategyForm,
   toRequest,
 } from './strategy-form';
+import { StrategyDraft } from './strategy-draft';
 
 export const EARLIEST_DATE = '2000-01-03';
 
@@ -116,6 +118,14 @@ export class StrategiesPage {
     'tradeCount',
   ];
 
+  constructor() {
+    const draft = inject(StrategyDraft).take();
+    if (!draft) return;
+    this.form.patchValue({ startDate: parseIsoDate(draft.startDate), endDate: parseIsoDate(draft.endDate) });
+    this.fill(draft.scenarios);
+    this.run();
+  }
+
   protected get scenarios(): FormArray<ScenarioForm> {
     return this.form.controls.scenarios;
   }
@@ -144,8 +154,12 @@ export class StrategiesPage {
   }
 
   protected applyPreset(): void {
+    this.fill(PRESET_SCENARIOS);
+  }
+
+  private fill(scenarios: ScenarioValues[]): void {
     this.scenarios.clear();
-    PRESET_SCENARIOS.forEach((values) => this.scenarios.push(scenarioForm(values)));
+    scenarios.forEach((values) => this.scenarios.push(scenarioForm(values)));
     this.serverErrors.set(NO_ERRORS);
   }
 

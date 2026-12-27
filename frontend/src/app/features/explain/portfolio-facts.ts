@@ -61,10 +61,10 @@ export function portfolioFacts(
 }
 
 // Written the way they should appear in the answer, because the model copies them
-const pct = (v: number | null | undefined) =>
+export const pct = (v: number | null | undefined) =>
   v === null || v === undefined ? 'unknown' : `${(v * 100).toFixed(1).replace(/^-(0\.0)$/, '$1')}%`;
-const usd = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
-const month = (date: string) =>
+export const usd = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
+export const month = (date: string) =>
   new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const shares = (list: Share[]) => list.map((s) => `${s.label} ${pct(s.weight)}`).join(', ');
 
@@ -117,23 +117,4 @@ export function explainMessages(
     { role: 'system', content: RULES },
     { role: 'user', content: `Facts:\n${lines.join('\n').trim()}\n\nExplain this portfolio.` },
   ];
-}
-
-export interface Block {
-  kind: 'heading' | 'item' | 'text';
-  text: string;
-}
-
-/** The model's light Markdown as plain blocks: rendered as text, so nothing it writes can become HTML. */
-export function answerBlocks(answer: string): Block[] {
-  return answer
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line): Block => {
-      const clean = (s: string) => s.replace(/\*\*|__|`/g, '').trim();
-      if (/^#+\s/.test(line)) return { kind: 'heading', text: clean(line.replace(/^#+\s+/, '')) };
-      if (/^([-*•]|\d+[.)])\s/.test(line)) return { kind: 'item', text: clean(line.replace(/^\S+\s+/, '')) };
-      return { kind: 'text', text: clean(line) };
-    });
 }

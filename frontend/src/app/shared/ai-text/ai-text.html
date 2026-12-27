@@ -1,0 +1,83 @@
+<section aria-labelledby="answer-title" [attr.aria-busy]="state() === 'writing'">
+  <h3 id="answer-title">In plain words <span class="muted small">written by AI on your computer</span></h3>
+
+  @if (state() === 'connecting' || state() === 'writing') {
+    <mat-progress-bar mode="indeterminate" [attr.aria-label]="state() === 'writing' ? 'Writing' : 'Looking for Ollama'" />
+    @if (blocks().length === 0) {
+      <p class="muted">
+        {{ state() === 'connecting' ? 'Looking for Ollama on this computer…' : 'Starting ' + model() + '. The first answer can take a minute…' }}
+      </p>
+    }
+  }
+
+  @for (b of blocks(); track $index) {
+    @switch (b.kind) {
+      @case ('heading') {
+        <h4>{{ b.text }}</h4>
+      }
+      @case ('item') {
+        <p class="item">{{ b.text }}</p>
+      }
+      @default {
+        <p>{{ b.text }}</p>
+      }
+    }
+  }
+
+  @if (state() === 'failed') {
+    <p class="error" role="alert">The model could not answer: {{ error() }}</p>
+  }
+  @if (state() === 'no-models') {
+    <p>Ollama is running but has no models yet. In a terminal, run <code>ollama pull qwen3:4b</code>, then try again.</p>
+  }
+  @if (state() === 'unreachable') {
+    <div class="setup" role="alert">
+      <p>
+        PaperTrade could not reach <strong>Ollama</strong>, the free program that runs the AI on your own computer. The
+        numbers above work without it.
+      </p>
+      <ol>
+        <li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a> and start it.</li>
+        <li>Get a model. In a terminal: <code>ollama pull gemma4:12b</code> (8 GB, for a graphics card with 12 GB) or the smaller <code>ollama pull qwen3:4b</code></li>
+        <li>
+          Allow this website to use it. On Windows, in a terminal: <code>setx OLLAMA_ORIGINS "{{ origin }}"</code><br />
+          Then quit Ollama from its icon next to the clock and start it again.
+        </li>
+        <li>If the browser asks whether this site may access your local network or device, allow it.</li>
+      </ol>
+    </div>
+  }
+
+  <p class="muted small note">
+    AI can be wrong: trust the numbers above over the text. This is not financial advice. What you see here is sent only
+    to Ollama on this computer.
+  </p>
+
+  <div class="controls">
+    @if (models().length > 0) {
+      <mat-form-field subscriptSizing="dynamic" class="model">
+        <mat-label>AI model</mat-label>
+        <mat-select [value]="model()" (selectionChange)="choose($event.value)">
+          @for (m of models(); track m) {
+            <mat-option [value]="m">{{ m }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @switch (state()) {
+      @case ('writing') {
+        <button mat-button type="button" (click)="stop()">Stop</button>
+      }
+      @case ('unreachable') {
+        <button mat-button type="button" (click)="connect()">Try again</button>
+      }
+      @case ('no-models') {
+        <button mat-button type="button" (click)="connect()">Try again</button>
+      }
+      @case ('connecting') {}
+      @default {
+        <button mat-button type="button" (click)="write()">Write again</button>
+      }
+    }
+  </div>
+</section>

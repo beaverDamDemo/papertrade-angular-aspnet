@@ -60,6 +60,7 @@ export class Shell {
     if (!this.auth.isLoggedIn()) return [];
     const links: NavLink[] = [
       { path: '/market', label: 'Market', icon: 'show_chart' },
+      { path: '/choose', label: 'Help me choose', icon: 'explore' },
       { path: '/portfolio', label: 'Portfolio', icon: 'account_balance_wallet' },
       { path: '/time-machine', label: 'Time machine', icon: 'history' },
       { path: '/strategies', label: 'Strategies', icon: 'insights' },

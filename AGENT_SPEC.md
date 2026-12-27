@@ -642,6 +642,9 @@ action when stopping.
 - [x] Dividends for live portfolios: tables `etf_dividends` and `portfolio_dividends` (migration `AddDividends`),
   `DividendService`, `GET /portfolio/dividends`, `PortfolioDto.dividends`; 129 backend and 124 frontend tests; checked
   on PostgreSQL 17 with the real December 2026 dividends of SPY and VHYD
+- [x] "Help me choose" page (`/choose`, `features/choose`): three questions, up to three fund mixes from fixed rules, AI
+  explanation through Ollama, buying a mix in the game and comparing the mixes in the strategy simulator; 141 frontend
+  tests; checked with real prices and gemma4:12b on the owner's RTX 3060
 
 ### Blockers
 (none)
@@ -768,3 +771,12 @@ One line each: date, decision, reason.
   paying twice.
 - 2026-12-27: Only ex-dates from `Trading:DividendsFrom` (2026-12-28) are paid: earlier live trades used dividend-adjusted
   prices. Simulations and backtests get none, since their adjusted prices already include reinvested dividends.
+- 2026-12-27: "Help me choose" picks mixes with rules in `mixes.ts`, never with the language model, which only explains the
+  calculated figures. Stocks are capped by time frame (20/50/80/100%) and lowered in steps of 10% until the biggest past
+  fall is within the user's limit. No predictions anywhere.
+- 2026-12-27: Its past figures always use US funds since 2005 (VTI/EFA/VWO 60/30/10, AGG, SHY, GLD), also for EU mixes: VWRA
+  starts in 2019 and would hide the 2008 crisis. The page says so. The simulator comparison uses the EU funds themselves.
+- 2026-12-27: The AI panel (connect, choose model, stream, setup steps) moved from the explain dialog to `shared/ai-text`.
+  `StrategyDraft` hands scenarios to the strategy simulator, which runs them once on opening.
+- 2026-12-27: Real trading (Trading 212) is a possible later step. Proposed order: game first, then practice mode. An AI
+  should never place real orders; the user confirms each one.

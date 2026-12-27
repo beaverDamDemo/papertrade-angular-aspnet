@@ -34,6 +34,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/market/etf-detail-page').then((m) => m.EtfDetailPage),
   },
   {
+    path: 'choose',
+    title: 'Help me choose',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/choose/choose-page').then((m) => m.ChoosePage),
+  },
+  {
     path: 'portfolio',
     title: 'Portfolio',
     canActivate: [authGuard],

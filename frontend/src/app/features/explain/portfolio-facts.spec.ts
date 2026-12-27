@@ -1,7 +1,8 @@
 import { PortfolioDto, PricePointDto } from '../../core/api/api-types';
 import { addDays } from '../../shared/dates';
 import { etfSummaries, portfolio } from '../../testing/fixtures';
-import { answerBlocks, explainMessages, portfolioFacts } from './portfolio-facts';
+import { answerBlocks } from '../../shared/ai-text/answer-blocks';
+import { explainMessages, portfolioFacts } from './portfolio-facts';
 
 /** Two years of weekly prices built from repeating week-on-week changes. */
 const series = (changes: number[]): PricePointDto[] => {

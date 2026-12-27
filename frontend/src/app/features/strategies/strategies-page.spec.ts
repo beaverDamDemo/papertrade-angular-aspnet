@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { BacktestResultDto } from '../../core/api/api-types';
 import { environment } from '../../../environments/environment';
 import { etfSummaries } from '../../testing/fixtures';
+import { StrategyDraft } from './strategy-draft';
+import { scenarioForm } from './strategy-form';
 import { StrategiesPage } from './strategies-page';
 
 describe('StrategiesPage', () => {
@@ -50,6 +52,19 @@ describe('StrategiesPage', () => {
     const submit = () => el.querySelector('form')!.dispatchEvent(new Event('submit'));
     return { fixture, http, el, click, submit };
   }
+
+  it('runs scenarios handed over by another page once', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(StrategyDraft).set({
+      startDate: '2020-01-06',
+      endDate: '2020-01-13',
+      scenarios: [{ ...scenarioForm({ name: 'Handed over' }).getRawValue(), initialAmount: 500, monthlyContribution: 50, allocation: [{ symbol: 'TEST1', weight: 100 }], feePerTrade: 0, annualFeePercent: 0 }],
+    });
+    TestBed.createComponent(StrategiesPage);
+    const request = TestBed.inject(HttpTestingController).expectOne(url);
+    expect(request.request.body).toMatchObject({ startDate: '2020-01-06', scenarios: [{ name: 'Handed over', initialAmount: 500 }] });
+    expect(TestBed.inject(StrategyDraft).take()).toBeNull();
+  });
 
   it('renders the form with one scenario', async () => {
     const { el } = await render();

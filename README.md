@@ -15,6 +15,9 @@
   1M/6M/1Y/5Y/10Y/Max price chart and returns.
 - **ETF browser:** before buying, search and compare the funds: what each one holds, price chart, returns over 1 to
   10 years, biggest fall and your current position. The time machine shows it as of the simulated week.
+- **Help me choose:** answer three questions and get up to three fund mixes, picked by fixed rules from real past prices.
+  Shows the biggest past fall of each, lets AI on your own computer explain them, and can buy a mix in the game or
+  compare the mixes in the strategy simulator. It does not predict prices.
 - **Explain my portfolio:** key risk figures calculated by the app, put into plain words by an AI model on your own
   computer through [Ollama](https://ollama.com). Nothing is sent to an AI service. See
   [Explain my portfolio](#explain-my-portfolio)
@@ -114,8 +117,8 @@ cd frontend && npm run api:generate   # writes src/app/core/api/schema.d.ts
 
 ## Explain my portfolio
 
-The browser talks directly to Ollama on `http://localhost:11434`; the backend is not involved. Without Ollama the dialog
-still shows the figures and the setup steps.
+This also applies to "Explain with AI" on the Help me choose page. The browser talks directly to Ollama on `http://localhost:11434`; the backend is not involved. Without Ollama
+both still show the figures and the setup steps.
 
 1. Install Ollama and get a model: `ollama pull gemma4:12b` (tested on an RTX 3060 with 12 GB) or the smaller `qwen3:4b`.
 2. A local copy of the app works right away. To use the live site, allow its address, then quit and restart Ollama:

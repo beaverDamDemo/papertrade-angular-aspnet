@@ -1,0 +1,154 @@
+<h1>Help me choose</h1>
+<p class="muted">
+  Answer a few questions and PaperTrade suggests fund mixes that fit, with fixed rules and real past prices. AI on your own
+  computer can then explain them. Nobody can tell you which fund will rise.
+</p>
+
+<form [formGroup]="form" novalidate>
+  <mat-card appearance="outlined">
+    <mat-card-content class="questions">
+      <div>
+        <h2 id="q-horizon">How long can the money stay invested?</h2>
+        <mat-radio-group formControlName="horizon" aria-labelledby="q-horizon">
+          @for (h of horizons; track h.label) {
+            <mat-radio-button [value]="h">{{ h.label }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
+      <div>
+        <h2 id="q-limit">How far could it fall before you would sell?</h2>
+        <mat-radio-group formControlName="limit" aria-labelledby="q-limit">
+          @for (l of limits; track l.label) {
+            <mat-radio-button [value]="l.limit">{{ l.label }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
+      <div>
+        <h2>How much would you invest?</h2>
+        <div class="amounts">
+          <mat-form-field>
+            <mat-label>At the start</mat-label>
+            <span matTextPrefix>$&nbsp;</span>
+            <input matInput type="number" formControlName="start" min="0" />
+            @if (form.controls.start.invalid) {
+              <mat-error>Enter 0 to 1,000,000.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Per month</mat-label>
+            <span matTextPrefix>$&nbsp;</span>
+            <input matInput type="number" formControlName="monthly" min="0" />
+            @if (form.controls.monthly.invalid) {
+              <mat-error>Enter 0 to 1,000,000.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <mat-checkbox formControlName="euOnly">Only funds sold to private investors in the EU</mat-checkbox>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</form>
+
+@if (data.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading prices" />
+}
+@if (data.error(); as error) {
+  <p role="alert">{{ message(error) }} <button mat-button type="button" (click)="data.reload()">Retry</button></p>
+}
+
+@if (answers(); as a) {
+  @if (mixes().length > 0) {
+    <section aria-labelledby="mixes-title">
+      <h2 id="mixes-title">Mixes that fit</h2>
+      @if (a.horizon.maxStocks <= 20) {
+        <p class="hint">
+          <mat-icon>info</mat-icon>
+          Money you need within three years is usually safer in a savings account than in any fund.
+        </p>
+      }
+      <div class="mixes">
+        @for (mix of mixes(); track mix.name) {
+          <mat-card appearance="outlined" class="mix" [class.main]="$first">
+            <mat-card-content>
+              <h3>{{ mix.name }}</h3>
+              <p class="muted">{{ mix.why }}</p>
+              <ul class="funds" [attr.aria-label]="'Funds: ' + partsText(mix.parts)">
+                @for (f of mix.funds; track f.symbol) {
+                  <li>
+                    <a class="ticker" [routerLink]="['/market', f.symbol]">{{ f.symbol }}</a>
+                    <span class="bar"><span [style.width.%]="f.weight"></span></span>
+                    <strong>{{ f.weight }}%</strong>
+                  </li>
+                }
+              </ul>
+              <dl>
+                <div>
+                  <dt>Past growth per year</dt>
+                  <dd><app-signed-value [value]="mix.history.perYear" format="percent" /></dd>
+                </div>
+                <div>
+                  <dt>Biggest past fall</dt>
+                  <dd>
+                    @if (mix.history.fall; as fall) {
+                      <app-signed-value [value]="fall.change" format="percent" />
+                      <span class="muted small">
+                        {{ fall.from | date: 'MMM y' }} – {{ fall.to | date: 'MMM y' }},
+                        {{ mix.history.recovered ? 'made up by ' + (mix.history.recovered | date: 'MMM y') : 'not made up yet' }}
+                      </span>
+                    } @else {
+                      None
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Such a fall after {{ a.horizon.years }} years</dt>
+                  <dd>
+                    <app-signed-value [value]="mix.fallAmount" />
+                    <span class="muted small">of {{ paidIn() | currency: 'USD' : 'symbol' : '1.0-0' }} paid in, not counting growth</span>
+                  </dd>
+                </div>
+              </dl>
+              <p class="fit" [class.over]="!mix.withinLimit">
+                <mat-icon>{{ mix.withinLimit ? 'check_circle' : 'warning' }}</mat-icon>
+                @if (a.limit === 1) {
+                  You accept any fall
+                } @else {
+                  {{ mix.withinLimit ? 'Stayed within' : 'Fell more than' }} your {{ a.limit | percent }} limit
+                }
+              </p>
+              <button mat-stroked-button type="button" (click)="buy(mix)" [disabled]="buying()" [attr.aria-label]="'Buy in the game: ' + mix.name">
+                Buy in the game
+              </button>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+      <p class="muted small">
+        Measured since {{ mixes()[0].history.since | date: 'MMM y' }}@if (a.euOnly) {
+          with similar US funds, because the EU funds are too new to have seen the 2008 crisis}. The next fall can be bigger. Prices are in US dollars:
+        in euros the results differ, because the exchange rate moves too. Taxes are not included. This is not financial advice.
+      </p>
+      <div class="actions">
+        <button mat-flat-button type="button" (click)="explaining.set(true)" [disabled]="explaining()">
+          <mat-icon>auto_awesome</mat-icon> Explain with AI
+        </button>
+        <button mat-stroked-button type="button" (click)="simulate()">
+          <mat-icon>insights</mat-icon> Compare in the strategy simulator
+        </button>
+      </div>
+      @if (explaining()) {
+        <mat-card appearance="outlined"><mat-card-content><app-ai-text [messages]="messages()" /></mat-card-content></mat-card>
+      }
+    </section>
+  } @else if (data.hasValue()) {
+    <p role="alert">There is not enough price history to suggest a mix.</p>
+  }
+} @else {
+  <p class="muted">
+    @if (form.controls.start.value === 0 && form.controls.monthly.value === 0) {
+      Enter an amount at the start or per month.
+    } @else {
+      Your mixes appear here once the questions are answered.
+    }
+  </p>
+}

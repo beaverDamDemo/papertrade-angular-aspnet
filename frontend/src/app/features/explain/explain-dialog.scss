@@ -3,13 +3,8 @@ h3 {
   margin: 0 0 8px;
 }
 
-h4 {
-  font: var(--mat-sys-title-small);
-  color: var(--mat-sys-primary);
-  margin: 16px 0 4px;
-}
-
-section + section {
+app-ai-text {
+  display: block;
   margin-top: 24px;
 }
 
@@ -47,64 +42,4 @@ section + section {
 .loss {
   color: var(--app-loss);
   font-weight: 500;
-}
-
-section p {
-  margin: 0 0 8px;
-  font: var(--mat-sys-body-large);
-
-  &.item {
-    display: list-item;
-    list-style: disc;
-    margin-left: 20px;
-  }
-
-  &.small {
-    font: var(--mat-sys-body-small);
-  }
-}
-
-mat-progress-bar {
-  margin-bottom: 12px;
-}
-
-.note {
-  padding-top: 8px;
-}
-
-.error {
-  color: var(--mat-sys-error);
-}
-
-.setup {
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--mat-sys-surface-container);
-
-  li {
-    margin-bottom: 8px;
-  }
-}
-
-code {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--mat-sys-surface-container-highest);
-  overflow-wrap: anywhere;
-}
-
-.foot {
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 24px;
-}
-
-.model {
-  width: 220px;
-}
-
-.buttons {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
 }
