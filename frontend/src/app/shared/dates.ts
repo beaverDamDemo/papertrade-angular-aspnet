@@ -23,3 +23,12 @@ export function addDays(isoDate: string, days: number): string {
   date.setDate(date.getDate() + days);
   return toIsoDate(date);
 }
+
+/** A day that the target month lacks becomes its last day: March 31 minus a month is February 28 or 29. */
+export function addMonths(isoDate: string, months: number): string {
+  const date = parseIsoDate(isoDate);
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(date.getDate(), lastDay));
+  return toIsoDate(target);
+}

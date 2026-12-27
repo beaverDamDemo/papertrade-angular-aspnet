@@ -47,7 +47,7 @@
   <mat-card appearance="outlined" class="allocation">
     <mat-card-header><mat-card-title>Allocation</mat-card-title></mat-card-header>
     <mat-card-content>
-      <app-doughnut-chart [labels]="allocationLabels()" [values]="allocationValues()" ariaLabel="Allocation by market value, including cash" />
+      <app-doughnut-chart [labels]="allocationLabels()" [values]="allocationValues()" hollowLabel="Cash" ariaLabel="Allocation by market value, including cash" />
     </mat-card-content>
   </mat-card>
 </section>
@@ -60,6 +60,7 @@
         <button mat-stroked-button type="button" (click)="explain.emit()">
           <mat-icon>lightbulb</mat-icon> Explain my portfolio
         </button>
+        <a mat-stroked-button routerLink="/portfolio/what-if"><mat-icon>history</mat-icon> What if I had started earlier?</a>
       }
       @if (!readOnly()) {
         <button mat-flat-button type="button" (click)="trade.emit({ side: 'Buy' })">

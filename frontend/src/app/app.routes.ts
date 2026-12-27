@@ -52,6 +52,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/portfolio/trades-page').then((m) => m.TradesPage),
   },
   {
+    path: 'portfolio/what-if',
+    title: 'What if',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/what-if/what-if-page').then((m) => m.WhatIfPage),
+  },
+  {
     path: 'time-machine',
     title: 'Time machine',
     canActivate: [authGuard],

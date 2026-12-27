@@ -445,6 +445,7 @@ Routes (all lazy):
 | `/market/:symbol` | auth | header with price and returns, line chart with range toggle (1Y/5Y/10Y/Max), Buy/Sell buttons opening the trade dialog |
 | `/portfolio` | auth | summary cards (total value, cash, total return, unrealized/realized P/L), value-history line chart, allocation doughnut, holdings table with Buy/Sell actions, recent trades with a link to full history, Reset button with confirm dialog |
 | `/portfolio/trades` | auth | paged trades table with symbol filter |
+| `/portfolio/what-if` | auth | what today's live portfolio would be worth if bought 1 week, 1 month, 1, 2 or 5 years ago, with a chart |
 | `/time-machine` | auth | list of simulations with return; "New simulation" dialog (name, start date picker limited to the allowed range, presets: "2008 financial crisis" = 2007-10-08, "2020 COVID crash" = 2020-01-06, "Dot-com aftermath" = 2006-01-02) |
 | `/time-machine/:id` | auth | big "current date" header, buttons **+1 week / +1 month (4) / +3 months (13) / +1 year (52)**, finished banner when at the end, tabs: Market (simulation market table + trade dialog), Portfolio (same components as live, valued at current date), Trades |
 | `/strategies` | auth | form: period, up to 4 scenarios (name, initial, monthly, allocation rows symbol+weight%, rebalance, fees); "Run" → comparison line chart (one line per scenario, optional dashed invested line) + summary table. Preset button "Lump sum vs monthly, 60/40" fills two scenarios |
@@ -780,3 +781,8 @@ One line each: date, decision, reason.
   `StrategyDraft` hands scenarios to the strategy simulator, which runs them once on opening.
 - 2026-12-27: Real trading (Trading 212) is a possible later step. Proposed order: game first, then practice mode. An AI
   should never place real orders; the user confirms each one.
+- 2026-12-27: "What if I had started earlier?" puts today's total value into today's mix (cash stays cash) at a past date and
+  leaves it alone. Calculated in the browser (`features/what-if/what-if.ts`): daily closes for 1 week and 1 month, otherwise
+  dividend-adjusted weekly prices, continued to today with daily closes. Curiosity only, nothing is stored.
+- 2026-12-27: Known issue: new weekly prices are appended without adjusting the stored older weeks for dividends paid since, so
+  weekly returns of distributing funds miss a dividend at such a seam (up to 0.8% for VNQ so far). Not fixed yet.

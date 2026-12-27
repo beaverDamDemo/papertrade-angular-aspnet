@@ -39,6 +39,9 @@ import { CreateSimulationData, CreateSimulationDialog } from './create-simulatio
       Start a separate portfolio at a past date and step the market forward. You only ever see prices up to the
       simulation's current week.
     </p>
+    <p class="muted">
+      Just curious about your own portfolio? See <a routerLink="/portfolio/what-if">what it would be worth if you had started earlier</a>.
+    </p>
 
     @if (simulations.isLoading()) {
       <mat-progress-bar mode="indeterminate" />
