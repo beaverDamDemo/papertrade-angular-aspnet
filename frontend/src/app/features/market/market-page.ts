@@ -14,7 +14,7 @@ import { EtfTable } from './etf-table';
   imports: [EtfTable, MatProgressBarModule, MatButtonModule],
   template: `
     <h1>Market</h1>
-    <p class="muted">Weekly adjusted closes. Pick an ETF to see its history and trade it.</p>
+    <p class="muted">Closing prices, updated every trading day. Pick an ETF to see its history and trade it.</p>
     @if (etfs.isLoading()) {
       <mat-progress-bar mode="indeterminate" />
     }
@@ -22,7 +22,7 @@ import { EtfTable } from './etf-table';
       <p role="alert">{{ message(error) }} <button mat-button (click)="etfs.reload()">Retry</button></p>
     }
     @if (etfs.hasValue()) {
-      <app-etf-table [etfs]="etfs.value()" (selected)="open($event)" />
+      <app-etf-table [etfs]="etfs.value()" daily (selected)="open($event)" />
     }
   `,
 })

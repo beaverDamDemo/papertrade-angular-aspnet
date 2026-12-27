@@ -25,6 +25,21 @@ describe('PortfolioView', () => {
     expect(el.querySelectorAll('app-trades-table tr.mat-mdc-row').length).toBe(1);
   });
 
+  it('shows the last trading day only for daily points of the live portfolio', async () => {
+    const fixture = await render();
+    const cards = () => (fixture.nativeElement as HTMLElement).querySelector('.cards')!.textContent;
+    expect(cards()).not.toContain('last trading day'); // the fixture points are a week apart
+
+    fixture.componentRef.setInput('history', [{ ...history[0], date: '2020-01-03' }, history[1]]);
+    await fixture.whenStable();
+    expect(cards()).toContain('+$100.00');
+    expect(cards()).toContain('last trading day');
+
+    fixture.componentRef.setInput('portfolio', { ...portfolio, kind: 'TimeMachine' });
+    await fixture.whenStable();
+    expect(cards()).not.toContain('last trading day');
+  });
+
   it('shows the empty state without holdings', async () => {
     const el = (await render(emptyPortfolio)).nativeElement as HTMLElement;
 

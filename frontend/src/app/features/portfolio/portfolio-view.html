@@ -5,7 +5,7 @@
     <div class="label">Total value</div>
     <div class="big">{{ p.totalValue | currency: 'USD' }}</div>
     @if (p.valuationDate) {
-      <div class="muted small">Week of {{ p.valuationDate | date: 'mediumDate' }}</div>
+      <div class="muted small">{{ live() ? 'Close of' : 'Week of' }} {{ p.valuationDate | date: 'mediumDate' }}</div>
     }
   </mat-card-content></mat-card>
   <mat-card appearance="outlined"><mat-card-content>
@@ -17,6 +17,9 @@
     <div class="label">Total return</div>
     <div class="big"><app-signed-value [value]="p.totalReturn" format="percent" /></div>
     <div class="small"><app-signed-value [value]="gain()" /></div>
+    @if (dayChange(); as change) {
+      <div class="small"><app-signed-value [value]="change.amount" /> (<app-signed-value [value]="change.percent" format="percent" />) last trading day</div>
+    }
   </mat-card-content></mat-card>
   <mat-card appearance="outlined"><mat-card-content>
     <div class="label">Unrealized P/L</div>
@@ -31,9 +34,9 @@
     <mat-card-header><mat-card-title>Value history</mat-card-title></mat-card-header>
     <mat-card-content>
       @if (history().length > 1) {
-        <app-line-chart [labels]="historyLabels()" [series]="historySeries()" ariaLabel="Portfolio value per week" />
+        <app-line-chart [labels]="historyLabels()" [series]="historySeries()" [ariaLabel]="live() ? 'Portfolio value per day' : 'Portfolio value per week'" />
       } @else {
-        <p class="muted">The chart fills in week by week once you have traded.</p>
+        <p class="muted">The chart fills in {{ live() ? 'day by day' : 'week by week' }} once you have traded.</p>
       }
     </mat-card-content>
   </mat-card>

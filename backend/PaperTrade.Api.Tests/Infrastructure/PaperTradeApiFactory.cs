@@ -24,6 +24,7 @@ public class PaperTradeApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:SecretKey", TestJwtSecret);
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
         builder.UseSetting("PriceRefresh:DelaySeconds", "0");
+        builder.UseSetting("PriceRefresh:Automatic", "false"); // tests never call Yahoo
     }
 
     /// <summary>Runs an action against the test database, e.g. to arrange data or promote a user.</summary>

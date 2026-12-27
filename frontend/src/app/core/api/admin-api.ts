@@ -22,7 +22,7 @@ export class AdminApi {
     return this.http.get<PriceStatusDto[]>(`${this.base}/admin/prices/status`);
   }
 
-  /** Downloads new weeks from Yahoo; the API allows this once per 10 minutes. */
+  /** Downloads new days and weeks from Yahoo; the API allows this once per 10 minutes. */
   refreshPrices(): Observable<PriceRefreshResultDto> {
     return this.http.post<PriceRefreshResultDto>(`${this.base}/admin/prices/refresh`, null);
   }

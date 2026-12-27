@@ -8,19 +8,22 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { TradeSide } from '../../core/api/api-types';
 import { MarketApi } from '../../core/api/market-api';
 import { PortfolioApi } from '../../core/api/portfolio-api';
 import { errorMessage } from '../../core/errors/problem-details';
 import { LineChart } from '../../shared/charts/line-chart';
-import { addYears } from '../../shared/dates';
+import { addDays, addYears } from '../../shared/dates';
 import { SignedValue } from '../../shared/signed-value';
 import { TradeLauncher } from '../trading/trade-launcher';
 import { etfDescription } from './etf-descriptions';
 import { assetClassLabel } from './etf-table';
 
-export type PriceRange = '1Y' | '5Y' | '10Y' | 'Max';
-const RANGE_YEARS: Record<Exclude<PriceRange, 'Max'>, number> = { '1Y': 1, '5Y': 5, '10Y': 10 };
+export type PriceRange = '1M' | '6M' | '1Y' | '5Y' | '10Y' | 'Max';
+/** Short ranges use daily closes, the others the weekly history. */
+const DAILY_RANGE_DAYS: Partial<Record<PriceRange, number>> = { '1M': 31, '6M': 183 };
+const RANGE_YEARS: Partial<Record<PriceRange, number>> = { '1Y': 1, '5Y': 5, '10Y': 10 };
 
 @Component({
   selector: 'app-etf-detail-page',
@@ -50,8 +53,9 @@ export class EtfDetailPage {
   /** From the :symbol route parameter. */
   readonly symbol = input.required<string>();
 
-  protected readonly ranges: PriceRange[] = ['1Y', '5Y', '10Y', 'Max'];
+  protected readonly ranges: PriceRange[] = ['1M', '6M', '1Y', '5Y', '10Y', 'Max'];
   protected readonly range = signal<PriceRange>('5Y');
+  protected readonly isDaily = computed(() => DAILY_RANGE_DAYS[this.range()] !== undefined);
   protected readonly assetClassLabel = assetClassLabel;
   protected readonly description = computed(() => etfDescription(this.symbol().toUpperCase()));
   protected readonly message = errorMessage;
@@ -66,10 +70,15 @@ export class EtfDetailPage {
       const etf = this.etf.value();
       if (!etf) return undefined;
       const range = this.range();
-      const from = range === 'Max' ? etf.firstPriceDate : addYears(etf.latestDate, -RANGE_YEARS[range]);
-      return { symbol: etf.symbol, from };
+      const days = DAILY_RANGE_DAYS[range];
+      if (days) return { symbol: etf.symbol, from: addDays(etf.latestDate, -days), daily: true };
+      const years = RANGE_YEARS[range];
+      return { symbol: etf.symbol, from: years ? addYears(etf.latestDate, -years) : etf.firstPriceDate, daily: false };
     },
-    stream: ({ params }) => this.api.getPrices(params.symbol, params.from),
+    stream: ({ params: { symbol, from, daily } }) =>
+      daily
+        ? this.api.getDailyPrices(symbol).pipe(map((points) => points.filter((p) => p.date >= from)))
+        : this.api.getPrices(symbol, from),
   });
 
   /** The live portfolio, for cash and the current position in this ETF. */

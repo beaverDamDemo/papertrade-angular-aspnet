@@ -10,15 +10,23 @@ namespace PaperTrade.Api.Services.Prices
     public class YahooPriceDownloader : IPriceDownloader
     {
         private readonly YahooDownloader _downloader;
+        private readonly TimeProvider _time;
 
-        public YahooPriceDownloader(HttpClient http, ILogger<YahooPriceDownloader> logger)
+        public YahooPriceDownloader(HttpClient http, ILogger<YahooPriceDownloader> logger, TimeProvider time)
         {
+            _time = time;
             _downloader = new YahooDownloader(http, message => logger.LogInformation("{Message}", message.Trim()));
         }
 
         public async Task<IReadOnlyList<PricePointDto>?> DownloadAsync(string symbol, DateOnly today, CancellationToken ct = default)
         {
             var result = await _downloader.DownloadAsync(symbol, today);
+            return result?.Rows.Select(r => new PricePointDto(r.Date, r.Close)).ToList();
+        }
+
+        public async Task<IReadOnlyList<PricePointDto>?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default)
+        {
+            var result = await _downloader.DownloadDailyAsync(symbol, from, _time.GetUtcNow());
             return result?.Rows.Select(r => new PricePointDto(r.Date, r.Close)).ToList();
         }
     }

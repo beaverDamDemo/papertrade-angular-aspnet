@@ -69,6 +69,30 @@ namespace PaperTrade.Api.Migrations
                     b.ToTable("papertrade_etfs", (string)null);
                 });
 
+            modelBuilder.Entity("PaperTrade.Api.Models.EtfDailyPrice", b =>
+                {
+                    b.Property<int>("EtfId")
+                        .HasColumnType("integer")
+                        .HasColumnName("etf_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<decimal>("Close")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("close");
+
+                    b.HasKey("EtfId", "Date")
+                        .HasName("pk_papertrade_etf_daily_prices");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("ix_papertrade_etf_daily_prices_date");
+
+                    b.ToTable("papertrade_etf_daily_prices", (string)null);
+                });
+
             modelBuilder.Entity("PaperTrade.Api.Models.EtfPrice", b =>
                 {
                     b.Property<int>("EtfId")
@@ -292,6 +316,18 @@ namespace PaperTrade.Api.Migrations
                         .HasDatabaseName("ix_papertrade_users_email");
 
                     b.ToTable("papertrade_users", (string)null);
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.EtfDailyPrice", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
+                        .WithMany()
+                        .HasForeignKey("EtfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_etf_daily_prices_papertrade_etfs_etf_id");
+
+                    b.Navigation("Etf");
                 });
 
             modelBuilder.Entity("PaperTrade.Api.Models.EtfPrice", b =>

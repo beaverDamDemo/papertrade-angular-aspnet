@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,6 +35,8 @@ export class EtfTable {
   readonly etfs = input.required<EtfSummaryDto[]>();
   /** Text for the row action, read by screen readers, e.g. "Show details" or "Trade". */
   readonly actionLabel = input('Show details');
+  /** Shows the 1-day change. Off in simulations, which only have weekly prices. */
+  readonly daily = input(false, { transform: booleanAttribute });
   readonly selected = output<EtfSummaryDto>();
 
   private readonly sort = viewChild(MatSort);
@@ -45,11 +47,11 @@ export class EtfTable {
     inject(BreakpointObserver).observe('(max-width: 599.98px)').pipe(map((s) => s.matches)),
     { initialValue: false },
   );
-  protected readonly columns = computed(() =>
-    this.narrow()
-      ? ['symbol', 'latestPrice', 'change1W', 'change1Y']
-      : ['symbol', 'name', 'assetClass', 'latestPrice', 'change1W', 'change1Y'],
-  );
+  protected readonly columns = computed(() => {
+    // Four numbers do not fit a phone: the day replaces the week there
+    const changes = this.daily() ? (this.narrow() ? ['change1D', 'change1Y'] : ['change1D', 'change1W', 'change1Y']) : ['change1W', 'change1Y'];
+    return [...(this.narrow() ? ['symbol'] : ['symbol', 'name', 'assetClass']), 'latestPrice', ...changes];
+  });
 
   constructor() {
     this.dataSource.filterPredicate = (etf, filter) =>

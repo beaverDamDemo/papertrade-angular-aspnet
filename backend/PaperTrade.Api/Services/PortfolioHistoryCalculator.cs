@@ -7,14 +7,14 @@ namespace PaperTrade.Api.Services
     public record HistoryTrade(int EtfId, TradeSide Side, decimal Quantity, decimal Price, decimal Fee, decimal Total, DateOnly PriceDate);
 
     /// <summary>
-    /// Rebuilds a portfolio's weekly value by replaying its trades from the starting cash. Pure: prices come in
+    /// Rebuilds a portfolio's weekly or daily value by replaying its trades from the starting cash. Pure: prices come in
     /// through a lookup, so it is unit-tested without a database.
     /// </summary>
     public static class PortfolioHistoryCalculator
     {
         /// <param name="trades">Trades in execution order.</param>
-        /// <param name="weeks">Ascending price weeks to produce a point for.</param>
-        /// <param name="priceAt">Close of an ETF in exactly that week, or null; missing weeks carry the last close forward.</param>
+        /// <param name="weeks">Ascending price dates (weeks, or trading days) to produce a point for.</param>
+        /// <param name="priceAt">Close of an ETF on exactly that date, or null; missing dates carry the last close forward.</param>
         public static IReadOnlyList<ValuePointDto> Build(
             decimal startingCash,
             IReadOnlyList<HistoryTrade> trades,
@@ -30,7 +30,11 @@ namespace PaperTrade.Api.Services
             foreach (var week in weeks)
             {
                 for (; next < trades.Count && trades[next].PriceDate <= week; next++)
+                {
                     cash = Apply(trades[next], cash, positions);
+                    // Until a close is known, the ETF is worth what it last traded at
+                    lastPrice[trades[next].EtfId] = trades[next].Price;
+                }
 
                 decimal holdingsValue = 0m, invested = 0m;
                 foreach (var (etfId, position) in positions)

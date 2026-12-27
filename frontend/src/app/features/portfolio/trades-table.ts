@@ -14,7 +14,7 @@ import { SignedValue } from '../../shared/signed-value';
     <div class="table-wrap">
       <table mat-table [dataSource]="trades()">
         <ng-container matColumnDef="priceDate">
-          <th mat-header-cell *matHeaderCellDef>Week</th>
+          <th mat-header-cell *matHeaderCellDef>Price date</th>
           <td mat-cell *matCellDef="let t">{{ t.priceDate | date: 'mediumDate' }}</td>
         </ng-container>
         <ng-container matColumnDef="side">

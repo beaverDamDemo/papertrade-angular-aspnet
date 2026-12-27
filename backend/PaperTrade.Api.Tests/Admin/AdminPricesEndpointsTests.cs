@@ -28,6 +28,15 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
                 "AGG" => null,
                 _ => []
             });
+
+        /// <summary>SPY gets two (made-up) days, one of them on every call; AGG fails.</summary>
+        public Task<IReadOnlyList<PricePointDto>?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PricePointDto>?>(symbol switch
+            {
+                "SPY" => [new(SpyLatest.AddDays(1), 5m), new(SpyLatest.AddDays(2), 6m)],
+                "AGG" => null,
+                _ => []
+            });
     }
 
     public class FakeDownloadFactory : PaperTradeApiFactory
@@ -82,10 +91,13 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.ReadAsync<PriceRefreshResultDto>();
-        Assert.Equal(2, result.TotalAdded);
+        Assert.Equal(2, result.AddedWeeks);
+        Assert.Equal(2, result.AddedDays);
         Assert.Equal(44, result.Items.Count);
         var spy = result.Items.Single(i => i.Symbol == "SPY");
-        Assert.Equal(2, spy.Added);
+        Assert.Equal(2, spy.AddedWeeks);
+        Assert.Equal(2, spy.AddedDays);
+        Assert.Equal(spyLatest.AddDays(2), spy.LatestDay);
         Assert.Equal(spyLatest.AddDays(14), spy.LatestDate);
         Assert.Equal("Download failed.", result.Items.Single(i => i.Symbol == "AGG").Error);
         await _factory.WithDbAsync(async db =>
@@ -94,6 +106,13 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
             Assert.Equal(3, stored.Count);
             Assert.NotEqual(1m, stored[0].Close); // the existing week was not overwritten
         });
+
+        // The automatic update runs the same code again: nothing is stored twice
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var second = await scope.ServiceProvider.GetRequiredService<IPriceAdminService>().RefreshAsync(onlyDueWeeks: true);
+            Assert.Equal((0, 0), (second.AddedWeeks, second.AddedDays));
+        }
 
         var again = await admin.PostAsync("/admin/prices/refresh", null);
         Assert.Equal(HttpStatusCode.TooManyRequests, again.StatusCode);

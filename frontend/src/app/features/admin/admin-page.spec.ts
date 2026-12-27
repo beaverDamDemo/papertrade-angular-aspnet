@@ -17,8 +17,8 @@ const users: AdminUserDto[] = [
 ];
 
 const status: PriceStatusDto[] = [
-  { symbol: 'TEST1', name: 'Fake Equity Fund', firstDate: '2010-01-04', latestDate: '2020-01-06', count: 1567 },
-  { symbol: 'TEST2', name: 'Fake Bond Fund', firstDate: null, latestDate: null, count: 0 },
+  { symbol: 'TEST1', name: 'Fake Equity Fund', firstDate: '2010-01-04', latestDate: '2020-01-06', count: 1567, latestDay: '2020-01-14' },
+  { symbol: 'TEST2', name: 'Fake Bond Fund', firstDate: null, latestDate: null, count: 0, latestDay: null },
 ];
 
 describe('AdminPage', () => {
@@ -50,6 +50,7 @@ describe('AdminPage', () => {
     expect(el.textContent).toContain('TEST1');
     expect(el.textContent).toContain('1,567');
     expect(el.textContent).toContain('Jan 6, 2020');
+    expect(el.textContent).toContain('Jan 14, 2020');
     expect(el.textContent).toContain('—'); // TEST2 has no prices
   });
 
@@ -74,20 +75,21 @@ describe('AdminPage', () => {
   it('refreshes prices, shows the result and reloads the status', async () => {
     const { fixture, http, el } = await render();
     const result: PriceRefreshResultDto = {
-      totalAdded: 2,
+      addedWeeks: 2,
+      addedDays: 9,
       items: [
-        { symbol: 'TEST1', added: 2, latestDate: '2020-01-20', error: null },
-        { symbol: 'TEST2', added: 0, latestDate: null, error: 'Download failed.' },
+        { symbol: 'TEST1', addedWeeks: 2, addedDays: 9, latestDate: '2020-01-20', latestDay: '2020-01-28', error: null },
+        { symbol: 'TEST2', addedWeeks: 0, addedDays: 0, latestDate: null, latestDay: null, error: 'Download failed.' },
       ],
     };
 
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Download new weeks'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Download new prices'))!.click();
     http.expectOne({ method: 'POST', url: refreshUrl }).flush(result);
     TestBed.tick();
     http.expectOne(statusUrl).flush(status);
     await fixture.whenStable();
 
-    expect(el.textContent).toContain('Added 2 weeks.');
+    expect(el.textContent).toContain('Added 9 daily and 2 weekly prices.');
     expect(el.textContent).toContain('Failed: TEST2.');
   });
 
@@ -95,7 +97,7 @@ describe('AdminPage', () => {
     const { fixture, http, el } = await render();
     const message = vi.spyOn(TestBed.inject(Notifier), 'message');
 
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Download new weeks'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Download new prices'))!.click();
     http.expectOne(refreshUrl).flush(null, { status: 429, statusText: 'Too Many Requests' });
     await fixture.whenStable();
 

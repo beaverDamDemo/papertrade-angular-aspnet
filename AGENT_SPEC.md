@@ -34,7 +34,7 @@ It is for learning and demonstration only. No real money, no financial advice: s
 | Auth | Existing JWT access token. Frontend stores it in **localStorage** (key `papertrade.token`). No refresh tokens |
 | Dev connectivity | Frontend calls `https://localhost:5001` directly; CORS allow-list contains `http://localhost:4200` |
 | Hosting | Backend on **runasp.net** (Windows/IIS), frontend on **Vercel**. Both are not provisioned yet: prepare config and docs, do not deploy |
-| Price data | Real weekly prices downloaded once from the Yahoo Finance chart API into CSV files committed to the repo, seeded into the DB at startup. The running app never depends on Yahoo, except the optional admin refresh |
+| Price data | Real weekly prices downloaded from the Yahoo Finance chart API into CSV files committed to the repo, seeded into the DB at startup; used by the time machine and strategies. Since 2026-12-27 the live portfolio and market use real daily closes, which the API downloads from Yahoo itself every few hours. If Yahoo fails, the app keeps working with the stored prices |
 | Currency / money | USD. Starting cash $10,000. Flat fee per trade, configurable, default $1.00. Fractional shares allowed |
 | UI language | English only, no i18n setup |
 | Todo feature | Delete it completely (controller, model, DTOs, table, migration, tests, frontend references) |
@@ -323,7 +323,7 @@ counts. Rate-limited to once per 10 minutes.
 
 ## 9. Trading rules (shared by live and time machine)
 
-- **Price for a trade**: live → latest `EtfPrice` for that ETF; time machine → price at exactly
+- **Price for a trade**: live → latest `EtfDailyPrice` for that ETF (latest `EtfPrice` if it has none); time machine → price at exactly
   `CurrentDate` (if the ETF has no price that week, e.g. not yet listed, the trade is rejected).
 - **Order input**: `{ symbol, side, quantity? , amount? }`: exactly one of `quantity` (shares) or `amount`
   (USD). For a buy by amount: `quantity = roundDown6((amount − fee) / price)`. For a sell by amount:
@@ -636,11 +636,15 @@ action when stopping.
 - [x] M8.5 README: features, status table (all done, deployment prepared), CI badge, screenshots placeholder,
   local run, config table additions, deployment section; M8 pushed. **All milestones done.**
 
+- [x] Daily prices for the live game: `EtfDailyPrice` table (migration `AddEtfDailyPrices`), `PriceUpdater` background
+  service, `/etfs/{symbol}/daily-prices`, 1D changes, daily portfolio history, 1M/6M charts; 124 backend and 124
+  frontend tests; checked with real downloads on PostgreSQL 17 (11,005 days for 44 ETFs)
+
 ### Blockers
 (none)
 
 ### Next action
-None open. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
+Apply migration `AddEtfDailyPrices` to production **before** pushing the daily-price commit, then push. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
 (runasp.net), Aiven PostgreSQL 17. Details in docs/DEPLOYMENT.md.
 
 ---
@@ -746,3 +750,13 @@ One line each: date, decision, reason.
   fall of today's mix at fixed weights); the model only words them and must not give advice. Its answer is rendered as
   text, never HTML. Live portfolio only: in the time machine a model would know the future. Qwen 3 needs `think: true`,
   otherwise its reasoning ends up in the answer.
+- 2026-12-27: Daily prices added at the owner's request: the live portfolio is a game people check every day. They live in
+  their own table and only the live side reads them. The time machine and strategies stay weekly, because their long
+  history and rules (weeks, `advance`) depend on it.
+- 2026-12-27: Daily closes are Yahoo's real closes, not dividend-adjusted, so prices match what brokers show. Dividends are
+  not paid out in the live portfolio, and a fund split is not handled: stored days and share counts would need adjusting.
+- 2026-12-27: `PriceUpdater` runs in the API at startup and every 4 hours (UptimeRobot keeps the free host awake). Off in
+  Development and tests. A day counts as closed from 18:00 exchange time; missing days of the last 2 weeks are filled in,
+  because Yahoo publishes some London closes late.
+- 2026-12-27: Live trades from before daily prices carry a week's Monday but its Friday close; the daily history replays
+  them on that Friday.

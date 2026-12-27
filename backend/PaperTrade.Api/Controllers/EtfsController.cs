@@ -5,7 +5,7 @@ using PaperTrade.Api.Services;
 
 namespace PaperTrade.Api.Controllers
 {
-    /// <summary>Public market data: the ETF list, one ETF, and its weekly prices.</summary>
+    /// <summary>Public market data: the ETF list, one ETF, and its weekly and daily prices.</summary>
     [ApiController]
     [Route("etfs")]
     [AllowAnonymous]
@@ -43,6 +43,16 @@ namespace PaperTrade.Api.Controllers
             }
 
             var prices = await _market.GetPricesAsync(symbol, from, to, ct);
+            return prices == null ? EtfNotFound(symbol) : Ok(prices);
+        }
+
+        /// <summary>Daily closes of the last year; empty until the first automatic price update.</summary>
+        [HttpGet("{symbol}/daily-prices")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<IReadOnlyList<PricePointDto>>> GetDailyPrices(string symbol, CancellationToken ct)
+        {
+            var prices = await _market.GetDailyPricesAsync(symbol, ct);
             return prices == null ? EtfNotFound(symbol) : Ok(prices);
         }
 

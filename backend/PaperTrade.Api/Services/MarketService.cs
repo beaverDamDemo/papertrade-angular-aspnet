@@ -12,6 +12,9 @@ namespace PaperTrade.Api.Services
         /// <summary>Null when the symbol is unknown or has no price on or before <paramref name="asOf"/>.</summary>
         Task<EtfDetailDto?> GetEtfAsync(string symbol, DateOnly? asOf = null, CancellationToken ct = default);
 
+        /// <summary>Daily closes of the last year, ascending; empty when there are none yet. Null when the symbol is unknown.</summary>
+        Task<IReadOnlyList<PricePointDto>?> GetDailyPricesAsync(string symbol, CancellationToken ct = default);
+
         /// <summary>
         /// Weekly prices between <paramref name="from"/> and <paramref name="to"/> (inclusive). <paramref name="to"/>
         /// defaults to the latest week, <paramref name="from"/> to 5 years before it. Null when the symbol is unknown.
@@ -22,6 +25,8 @@ namespace PaperTrade.Api.Services
     public class MarketService : IMarketService
     {
         public const int DefaultHistoryYears = 5;
+        // Enough for a 1-week change even around holidays
+        private const int RecentDays = 21;
 
         private readonly PaperTradeDbContext _db;
 
@@ -48,9 +53,17 @@ namespace PaperTrade.Api.Services
                 .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Date).Select(p => new PricePointDto(p.Date, p.Close)).ToList());
 
             var etfs = await _db.Etfs.AsNoTracking().OrderBy(e => e.Symbol).ToListAsync(ct);
+            // A simulation (asOf) lives on weekly prices only
+            var days = asOf == null ? await RecentDaysAsync(null, ct) : [];
             return etfs
                 .Where(e => seriesByEtf.ContainsKey(e.Id))
-                .Select(e => MarketCalculator.BuildSummary(e, seriesByEtf[e.Id]))
+                .Select(e =>
+                {
+                    var summary = MarketCalculator.BuildSummary(e, seriesByEtf[e.Id]);
+                    return days.TryGetValue(e.Id, out var d) && MarketCalculator.Daily(d, summary.LatestWeek) is var (latest, day, week)
+                        ? summary with { LatestPrice = latest.Close, LatestDate = latest.Date, Change1D = day, Change1W = week ?? summary.Change1W }
+                        : summary;
+                })
                 .ToList();
         }
 
@@ -68,7 +81,50 @@ namespace PaperTrade.Api.Services
                 .Select(p => new PricePointDto(p.Date, p.Close))
                 .ToListAsync(ct);
 
-            return series.Count == 0 ? null : MarketCalculator.BuildDetail(etf, series);
+            if (series.Count == 0)
+                return null;
+
+            var detail = MarketCalculator.BuildDetail(etf, series);
+            var days = asOf == null ? await RecentDaysAsync(etf.Id, ct) : [];
+            return days.TryGetValue(etf.Id, out var d) && MarketCalculator.Daily(d, detail.LatestWeek) is var (latest, day, week)
+                ? detail with { LatestPrice = latest.Close, LatestDate = latest.Date, Change1D = day, Change1W = week ?? detail.Change1W }
+                : detail;
+        }
+
+        public async Task<IReadOnlyList<PricePointDto>?> GetDailyPricesAsync(string symbol, CancellationToken ct = default)
+        {
+            var etf = await FindEtfAsync(symbol, ct);
+            if (etf == null)
+                return null;
+
+            var days = _db.EtfDailyPrices.AsNoTracking().Where(p => p.EtfId == etf.Id);
+            if (await days.MaxAsync(p => (DateOnly?)p.Date, ct) is not DateOnly latest)
+                return [];
+            var from = latest.AddYears(-1);
+            return await days
+                .Where(p => p.Date >= from)
+                .OrderBy(p => p.Date)
+                .Select(p => new PricePointDto(p.Date, p.Close))
+                .ToListAsync(ct);
+        }
+
+        /// <summary>The last days before the newest stored day, ascending, per ETF (or for one ETF).</summary>
+        private async Task<Dictionary<int, List<PricePointDto>>> RecentDaysAsync(int? etfId, CancellationToken ct)
+        {
+            var days = _db.EtfDailyPrices.AsNoTracking();
+            if (etfId is int id)
+                days = days.Where(p => p.EtfId == id);
+            if (await days.MaxAsync(p => (DateOnly?)p.Date, ct) is not DateOnly latest)
+                return [];
+
+            var from = latest.AddDays(-RecentDays);
+            var rows = await days
+                .Where(p => p.Date >= from)
+                .Select(p => new { p.EtfId, p.Date, p.Close })
+                .ToListAsync(ct);
+            return rows
+                .GroupBy(p => p.EtfId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Date).Select(p => new PricePointDto(p.Date, p.Close)).ToList());
         }
 
         public async Task<IReadOnlyList<PricePointDto>?> GetPricesAsync(string symbol, DateOnly? from, DateOnly? to, CancellationToken ct = default)

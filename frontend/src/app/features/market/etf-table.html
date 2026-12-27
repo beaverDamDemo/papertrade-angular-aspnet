@@ -22,6 +22,10 @@
       <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">Price</th>
       <td mat-cell *matCellDef="let etf" class="num">{{ etf.latestPrice | currency: 'USD' }}</td>
     </ng-container>
+    <ng-container matColumnDef="change1D">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">1D</th>
+      <td mat-cell *matCellDef="let etf" class="num"><app-signed-value [value]="etf.change1D" format="percent" /></td>
+    </ng-container>
     <ng-container matColumnDef="change1W">
       <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">1W</th>
       <td mat-cell *matCellDef="let etf" class="num"><app-signed-value [value]="etf.change1W" format="percent" /></td>

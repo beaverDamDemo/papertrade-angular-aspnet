@@ -55,14 +55,32 @@ namespace PaperTrade.Api.Services
         public static EtfSummaryDto BuildSummary(Etf etf, IReadOnlyList<PricePointDto> series)
         {
             var latest = series[^1];
-            return new EtfSummaryDto(etf.Symbol, etf.Name, etf.AssetClass, etf.Region, latest.Close, latest.Date,
-                Change1W(series), AnnualizedReturn(series, 1));
+            return new EtfSummaryDto(etf.Symbol, etf.Name, etf.AssetClass, etf.Region, latest.Close, latest.Date, latest.Date,
+                null, Change1W(series), AnnualizedReturn(series, 1));
+        }
+
+        /// <summary>
+        /// Latest price, 1-day and 1-week change from daily closes (ascending, reaching back at least 2 weeks), or null
+        /// when there are none or they are older than the weekly prices. 1W is null when the days do not go back a week.
+        /// </summary>
+        public static (PricePointDto Latest, decimal? Change1D, decimal? Change1W)? Daily(
+            IReadOnlyList<PricePointDto> days, DateOnly latestWeek)
+        {
+            if (days.Count == 0 || days[^1].Date < latestWeek)
+                return null;
+            var latest = days[^1];
+            decimal? change1D = days.Count < 2 ? null : SimpleReturn(days[^2].Close, latest.Close);
+            decimal? change1W = PriceAtOrBefore(days, latest.Date.AddDays(-7)) is decimal weekAgo
+                ? SimpleReturn(weekAgo, latest.Close)
+                : null;
+            return (latest, change1D, change1W);
         }
 
         public static EtfDetailDto BuildDetail(Etf etf, IReadOnlyList<PricePointDto> series)
         {
             var s = BuildSummary(etf, series);
-            return new EtfDetailDto(s.Symbol, s.Name, s.AssetClass, s.Region, s.LatestPrice, s.LatestDate, s.Change1W,
+            return new EtfDetailDto(s.Symbol, s.Name, s.AssetClass, s.Region, s.LatestPrice, s.LatestDate, s.LatestWeek,
+                s.Change1D, s.Change1W,
                 s.Change1Y, series[0].Date, s.Change1Y, AnnualizedReturn(series, 3), AnnualizedReturn(series, 5),
                 AnnualizedReturn(series, 10));
         }

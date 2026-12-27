@@ -18,6 +18,17 @@ describe('EtfTable', () => {
     expect(rows[0].textContent).toContain('$110.00');
   });
 
+  it('shows the 1-day change only when asked to', async () => {
+    const fixture = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('1D');
+
+    fixture.componentRef.setInput('daily', true);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('1D');
+    expect(el.textContent).toContain('+1.23%');
+  });
+
   it('filters by text', async () => {
     const fixture = await render();
     const el = fixture.nativeElement as HTMLElement;

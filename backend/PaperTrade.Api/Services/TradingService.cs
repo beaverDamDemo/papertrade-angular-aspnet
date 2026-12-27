@@ -9,7 +9,8 @@ namespace PaperTrade.Api.Services
 {
     /// <summary>
     /// Valuation, trading, trade history and reset for any portfolio, live or time machine. Callers resolve and
-    /// authorize the portfolio first. A null date means "at the latest price"; a time machine passes its current date.
+    /// authorize the portfolio first. A null date means live: the latest daily close, or the latest weekly one for an ETF
+    /// without daily prices. A time machine passes its current date and only ever sees weekly prices.
     /// </summary>
     public interface ITradingService
     {
@@ -26,8 +27,8 @@ namespace PaperTrade.Api.Services
         Task<PagedResult<TradeDto>> GetTradesAsync(int portfolioId, int page, int pageSize, string? symbol = null, CancellationToken ct = default);
 
         /// <summary>
-        /// Weekly value series from the portfolio's start date (or first trade week) to <paramref name="asOf"/>
-        /// (default: the latest price week). Null when the portfolio does not exist.
+        /// Value series from the portfolio's start date (or first trade) to <paramref name="asOf"/>: weekly for a time
+        /// machine; daily up to the latest close when live (null). Null when the portfolio does not exist.
         /// </summary>
         Task<IReadOnlyList<ValuePointDto>?> GetHistoryAsync(int portfolioId, DateOnly? asOf = null, CancellationToken ct = default);
 
@@ -38,6 +39,7 @@ namespace PaperTrade.Api.Services
     public class TradingService : ITradingService
     {
         private const int ReturnDecimals = 6;
+        private const int DailyLookBackDays = 60;
 
         private readonly PaperTradeDbContext _db;
         private readonly TradingSettings _settings;
@@ -58,7 +60,7 @@ namespace PaperTrade.Api.Services
 
             var valuationDate = asOf ?? await LatestPriceDateAsync(ct);
             var prices = valuationDate is DateOnly d
-                ? await LatestPricesAsync(portfolio.Holdings.Select(h => h.EtfId), d, ct)
+                ? await LatestPricesAsync(portfolio.Holdings.Select(h => h.EtfId), d, live: asOf == null, ct)
                 : new Dictionary<int, decimal>();
             var realized = await _db.Trades
                 .Where(t => t.PortfolioId == portfolioId && t.RealizedPnl != null)
@@ -117,6 +119,16 @@ namespace PaperTrade.Api.Services
             var price = exactDate is DateOnly week
                 ? await prices.SingleOrDefaultAsync(p => p.Date == week, ct)
                 : await prices.OrderByDescending(p => p.Date).FirstOrDefaultAsync(ct);
+            // Live trades use the latest daily close, unless daily updates have fallen behind the weekly ones
+            if (exactDate == null)
+            {
+                var day = await _db.EtfDailyPrices.AsNoTracking()
+                    .Where(p => p.EtfId == etf.Id)
+                    .OrderByDescending(p => p.Date)
+                    .FirstOrDefaultAsync(ct);
+                if (day != null && (price == null || day.Date >= price.Date))
+                    price = new EtfPrice { EtfId = etf.Id, Date = day.Date, Close = day.Close };
+            }
             if (price == null)
                 return ServiceError.Validation(nameof(TradeRequestDto.Symbol),
                     exactDate is DateOnly w ? $"{symbol} has no price for the week of {w:yyyy-MM-dd}." : $"{symbol} has no prices.");
@@ -228,6 +240,11 @@ namespace PaperTrade.Api.Services
                 .Select(t => new HistoryTrade(t.EtfId, t.Side, t.Quantity, t.Price, t.Fee, t.Total, t.PriceDate))
                 .ToListAsync(ct);
 
+            if (asOf == null && trades.Count == 0)
+                return [new ValuePointDto(end, portfolio.StartingCash, portfolio.StartingCash, 0m)];
+            if (asOf == null && await BuildDailyHistoryAsync(portfolio.StartingCash, trades, end, ct) is { } daily)
+                return daily;
+
             var start = portfolio.StartDate ?? (trades.Count > 0 ? trades[0].PriceDate : end);
             if (start > end)
                 start = end;
@@ -268,11 +285,76 @@ namespace PaperTrade.Api.Services
             return await GetPortfolioAsync(portfolioId, portfolio.CurrentDate, ct);
         }
 
-        private Task<DateOnly?> LatestPriceDateAsync(CancellationToken ct) =>
-            _db.EtfPrices.MaxAsync(p => (DateOnly?)p.Date, ct);
+        /// <summary>
+        /// One point per trading day since the first trade, or null when the daily prices do not cover that period (the
+        /// weekly history is used then).
+        /// </summary>
+        private async Task<IReadOnlyList<ValuePointDto>?> BuildDailyHistoryAsync(
+            decimal startingCash, IReadOnlyList<HistoryTrade> trades, DateOnly end, CancellationToken ct)
+        {
+            if (trades.Count == 0)
+                return null;
+            var first = trades[0].PriceDate;
+            if (await _db.EtfDailyPrices.MinAsync(p => (DateOnly?)p.Date, ct) is not DateOnly firstDay || firstDay > first
+                || await _db.EtfDailyPrices.MaxAsync(p => (DateOnly?)p.Date, ct) is not DateOnly lastDay || lastDay < first)
+                return null;
 
-        /// <summary>Close of the latest week on or before <paramref name="date"/> for each ETF.</summary>
-        private async Task<Dictionary<int, decimal>> LatestPricesAsync(IEnumerable<int> etfIds, DateOnly date, CancellationToken ct)
+            var etfIds = trades.Select(t => t.EtfId).Distinct().ToList();
+            var weekly = (await _db.EtfPrices.AsNoTracking()
+                    .Where(p => etfIds.Contains(p.EtfId) && p.Date >= first && p.Date <= end)
+                    .Select(p => new { p.EtfId, p.Date, p.Close })
+                    .ToListAsync(ct))
+                .ToDictionary(p => (p.EtfId, p.Date), p => p.Close);
+            var daily = (await _db.EtfDailyPrices.AsNoTracking()
+                    .Where(p => etfIds.Contains(p.EtfId) && p.Date >= first && p.Date <= end)
+                    .Select(p => new { p.EtfId, p.Date, p.Close })
+                    .ToListAsync(ct))
+                .ToDictionary(p => (p.EtfId, p.Date), p => p.Close);
+
+            // Trades made before daily prices existed carry the Monday of a week but its closing (Friday) price:
+            // replay them on that Friday, or the chart would show a gain or loss that never happened
+            var dated = trades
+                .Select(t => weekly.TryGetValue((t.EtfId, t.PriceDate), out var weekClose) && weekClose == t.Price
+                             && !(daily.TryGetValue((t.EtfId, t.PriceDate), out var dayClose) && dayClose == t.Price)
+                    ? t with { PriceDate = Min(t.PriceDate.AddDays(4), lastDay) } // that Friday may be a holiday
+                    : t)
+                .ToList();
+            // Keep execution order: a later trade never happens before an earlier one
+            for (var i = 1; i < dated.Count; i++)
+                if (dated[i].PriceDate < dated[i - 1].PriceDate)
+                    dated[i] = dated[i] with { PriceDate = dated[i - 1].PriceDate };
+
+            var start = dated[0].PriceDate;
+            var days = await _db.EtfDailyPrices.AsNoTracking()
+                .Where(p => p.Date >= start && p.Date <= end)
+                .Select(p => p.Date)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToListAsync(ct);
+            // Every trade must be in the series, or its last point would not match the portfolio
+            if (days.Count == 0 || days[^1] < dated[^1].PriceDate)
+                return null;
+
+            return PortfolioHistoryCalculator.Build(startingCash, dated, days,
+                (etfId, day) => daily.TryGetValue((etfId, day), out var close) ? close
+                    : weekly.TryGetValue((etfId, day), out var weekClose) ? weekClose : null);
+        }
+
+        private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+        /// <summary>The latest day with a price, daily or weekly.</summary>
+        private async Task<DateOnly?> LatestPriceDateAsync(CancellationToken ct)
+        {
+            var week = await _db.EtfPrices.MaxAsync(p => (DateOnly?)p.Date, ct);
+            var day = await _db.EtfDailyPrices.MaxAsync(p => (DateOnly?)p.Date, ct);
+            return day == null || week > day ? week : day;
+        }
+
+        /// <summary>
+        /// Close of the latest week on or before <paramref name="date"/> for each ETF; when <paramref name="live"/>,
+        /// its latest daily close unless that is older.
+        /// </summary>
+        private async Task<Dictionary<int, decimal>> LatestPricesAsync(IEnumerable<int> etfIds, DateOnly date, bool live, CancellationToken ct)
         {
             var ids = etfIds.Distinct().ToList();
             if (ids.Count == 0)
@@ -284,9 +366,17 @@ namespace PaperTrade.Api.Services
                 .Where(p => ids.Contains(p.EtfId) && p.Date <= date && p.Date >= from)
                 .Select(p => new { p.EtfId, p.Date, p.Close })
                 .ToListAsync(ct);
+            if (live)
+            {
+                // Concatenated last, so a daily close wins over a weekly one of the same date
+                rows.AddRange(await _db.EtfDailyPrices.AsNoTracking()
+                    .Where(p => ids.Contains(p.EtfId) && p.Date <= date && p.Date >= date.AddDays(-DailyLookBackDays))
+                    .Select(p => new { p.EtfId, p.Date, p.Close })
+                    .ToListAsync(ct));
+            }
             return rows
                 .GroupBy(r => r.EtfId)
-                .ToDictionary(g => g.Key, g => g.MaxBy(r => r.Date)!.Close);
+                .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Date).Last().Close);
         }
 
         private static TradeDto ToDto(Trade t, Etf etf) =>

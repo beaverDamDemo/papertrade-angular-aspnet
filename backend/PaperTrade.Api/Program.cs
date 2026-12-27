@@ -72,6 +72,9 @@ builder.Services.AddHttpClient<IPriceDownloader, YahooPriceDownloader>(http =>
     http.Timeout = TimeSpan.FromSeconds(30);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0"); // Yahoo rejects requests without one
 });
+// Off in Development unless switched on, so local restarts do not call Yahoo every time
+if (builder.Configuration.GetValue("PriceRefresh:Automatic", !builder.Environment.IsDevelopment()))
+    builder.Services.AddHostedService<PriceUpdater>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaperTradeDbContext>("database");

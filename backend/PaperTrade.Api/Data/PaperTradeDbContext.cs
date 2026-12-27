@@ -24,6 +24,7 @@ namespace PaperTrade.Api.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Etf> Etfs { get; set; }
         public DbSet<EtfPrice> EtfPrices { get; set; }
+        public DbSet<EtfDailyPrice> EtfDailyPrices { get; set; }
         public DbSet<Portfolio> Portfolios { get; set; }
         public DbSet<Holding> Holdings { get; set; }
         public DbSet<Trade> Trades { get; set; }
@@ -58,6 +59,18 @@ namespace PaperTrade.Api.Data
                 price.Property(p => p.Close).HasPrecision(18, 4);
                 price.HasOne(p => p.Etf)
                     .WithMany(e => e.Prices)
+                    .HasForeignKey(p => p.EtfId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<EtfDailyPrice>(price =>
+            {
+                price.ToTable(TablePrefix + "etf_daily_prices");
+                price.HasKey(p => new { p.EtfId, p.Date });
+                price.HasIndex(p => p.Date);
+                price.Property(p => p.Close).HasPrecision(18, 4);
+                price.HasOne(p => p.Etf)
+                    .WithMany()
                     .HasForeignKey(p => p.EtfId)
                     .OnDelete(DeleteBehavior.Cascade);
             });

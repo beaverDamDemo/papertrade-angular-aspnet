@@ -21,6 +21,11 @@ export class MarketApi {
     return this.http.get<EtfDetailDto>(`${this.base}/${encodeURIComponent(symbol)}`);
   }
 
+  /** Daily closes of the last year; empty when the API has none yet. */
+  getDailyPrices(symbol: string): Observable<PricePointDto[]> {
+    return this.http.get<PricePointDto[]>(`${this.base}/${encodeURIComponent(symbol)}/daily-prices`);
+  }
+
   /** Weekly closes; without `from` the API returns the last 5 years. Dates are yyyy-MM-dd. */
   getPrices(symbol: string, from?: string, to?: string): Observable<PricePointDto[]> {
     let params = new HttpParams();

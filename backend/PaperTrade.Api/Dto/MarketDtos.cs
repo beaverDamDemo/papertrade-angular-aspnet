@@ -4,7 +4,8 @@ namespace PaperTrade.Api.Dto
 {
     /// <summary>
     /// One row of the market list. Changes and returns are fractions (0.05 = +5 %), null when the history is
-    /// too short.
+    /// too short. LatestPrice and LatestDate are the latest daily close when there is one (never in a simulation),
+    /// else the latest weekly close. LatestWeek is the last week of the weekly history. Change1D needs daily prices.
     /// </summary>
     public record EtfSummaryDto(
         string Symbol,
@@ -13,6 +14,8 @@ namespace PaperTrade.Api.Dto
         string Region,
         decimal LatestPrice,
         DateOnly LatestDate,
+        DateOnly LatestWeek,
+        decimal? Change1D,
         decimal? Change1W,
         decimal? Change1Y);
 
@@ -26,6 +29,8 @@ namespace PaperTrade.Api.Dto
         string Region,
         decimal LatestPrice,
         DateOnly LatestDate,
+        DateOnly LatestWeek,
+        decimal? Change1D,
         decimal? Change1W,
         decimal? Change1Y,
         DateOnly FirstPriceDate,
@@ -34,6 +39,6 @@ namespace PaperTrade.Api.Dto
         decimal? Return5Y,
         decimal? Return10Y);
 
-    /// <summary>A weekly adjusted close.</summary>
+    /// <summary>A weekly adjusted close, or a daily close from the daily-prices endpoint.</summary>
     public record PricePointDto(DateOnly Date, decimal Close);
 }

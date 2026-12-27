@@ -31,5 +31,11 @@ describe('EtfDetailPage', () => {
     expect(el.textContent).toContain('+9.00%'); // 10-year return
     expect(el.textContent).toContain('Fake Equity Fund');
     expect(el.textContent).toContain('You hold 10 shares');
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === '1M')!.click();
+    TestBed.tick();
+    http.expectOne(`${environment.apiUrl}/etfs/TEST1/daily-prices`).flush(prices);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('TEST1 daily close, 1M');
   });
 });

@@ -10,24 +10,25 @@
 
 ## Features
 
-- **Market:** 44 ETFs (32 US-listed, 12 UCITS funds for EU investors) with weekly adjusted closes in US dollars
-  since 2000. Sortable and filterable table, and a detail page with a 1Y/5Y/10Y/Max price chart and returns.
+- **Market:** 44 ETFs (32 US-listed, 12 UCITS funds for EU investors) in US dollars, with a new
+  closing price every trading day and history since 2000. Sortable and filterable table, and a detail page with a
+  1M/6M/1Y/5Y/10Y/Max price chart and returns.
 - **ETF browser:** before buying, search and compare the funds: what each one holds, price chart, returns over 1 to
   10 years, biggest fall and your current position. The time machine shows it as of the simulated week.
 - **Explain my portfolio:** key risk figures calculated by the app, put into plain words by an AI model on your own
   computer through [Ollama](https://ollama.com). Nothing is sent to an AI service. See
   [Explain my portfolio](#explain-my-portfolio)
 - **Live portfolio:** start with $10,000 of virtual cash and buy or sell by shares or by dollar amount, with
-  fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, value
-  history, allocation, full trade history, and a reset button.
+  fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, the
+  gain or loss of the last trading day, daily value history, allocation, full trade history, and a reset button.
 - **Time machine:** start a separate portfolio at a past date (e.g. October 2007, before the 2008 crash) and step
   the market forward by a week, a month, three months or a year, trading as you go. The API never returns
   prices after the simulation's current week.
 - **Strategy simulator:** backtest up to four scenarios over any period, for example lump sum vs monthly
   investing, different allocations, rebalancing schedules and fees. Shows a comparison chart and a summary
   table (final value, CAGR, max drawdown, fees).
-- **Admin:** user list with delete, price data status per ETF, and an optional "download new weeks" refresh
-  from Yahoo Finance (at most once per 10 minutes).
+- **Admin:** user list with delete, price data status per ETF, and a "download new prices" button that updates
+  right away from Yahoo Finance (at most once per 10 minutes).
 
 ## Status
 
@@ -125,10 +126,12 @@ The model only gets figures the app calculated, and is told not to give advice. 
 
 ## Price data
 
-Weekly adjusted closes (dividends reinvested) for 44 ETFs come from the Yahoo Finance chart API. They are
+The live portfolio and market use real daily closes for 44 ETFs. The API downloads them from Yahoo Finance at startup
+and every few hours, and keeps working with the stored prices if a download fails. Dividends are not paid out.
+
+The time machine and strategies use weekly adjusted closes (dividends reinvested) since 2000, which also come from the Yahoo Finance chart API. They are
 downloaded once into `backend/PaperTrade.Api/Data/Seed/` (`etfs.json` + `prices/{SYMBOL}.csv`, committed) and
-loaded into the database at startup. The running app never calls Yahoo, except when an admin clicks
-"Download new weeks" on the Admin page. To refresh the files:
+loaded into the database at startup. New weeks are added automatically as well. To refresh the files:
 
 ```
 dotnet run --project backend/tools/PaperTrade.PriceImporter -- [--out <seedDir>] [SYMBOL ...]
@@ -156,7 +159,8 @@ Copy the `appsettings.Example*.json` files and fill them in, or use user-secrets
 | `RateLimiting:AuthPermitsPerMinute` | optional | login/register requests per IP per minute, default 10 |
 | `SeedAdmin:Email`, `SeedAdmin:Password`, `SeedAdmin:Username` | secret, optional | creates (or promotes) an Admin user at startup |
 | `Trading:StartingCash`, `Trading:TradeFee`, `Trading:MaxSimulationsPerUser` | `appsettings.json` | defaults 10000, 1.00, 5 |
-| `PriceRefresh:DelaySeconds` | optional | pause between ETFs during the admin price refresh, default 1 |
+| `PriceRefresh:DelaySeconds` | optional | pause between ETFs during a price update, default 1 |
+| `PriceRefresh:Automatic`, `PriceRefresh:IntervalHours` | optional | automatic price updates (default on, off in Development) and hours between them, default 4 |
 
 ## Deployment
 

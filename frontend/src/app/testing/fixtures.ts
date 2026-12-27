@@ -11,8 +11,8 @@ import {
 
 /** Small, clearly fake data for component tests (symbols TEST1/TEST2). */
 export const etfSummaries: EtfSummaryDto[] = [
-  { symbol: 'TEST1', name: 'Fake Equity Fund', assetClass: 'Equity', region: 'US', latestPrice: 110, latestDate: '2020-01-06', change1W: 0.1, change1Y: -0.05 },
-  { symbol: 'TEST2', name: 'Fake Bond Fund', assetClass: 'Bond', region: 'US', latestPrice: 50, latestDate: '2020-01-06', change1W: -0.02, change1Y: null },
+  { symbol: 'TEST1', name: 'Fake Equity Fund', assetClass: 'Equity', region: 'US', latestPrice: 110, latestDate: '2020-01-06', latestWeek: '2020-01-06', change1D: 0.0123, change1W: 0.1, change1Y: -0.05 },
+  { symbol: 'TEST2', name: 'Fake Bond Fund', assetClass: 'Bond', region: 'US', latestPrice: 50, latestDate: '2020-01-06', latestWeek: '2020-01-06', change1D: null, change1W: -0.02, change1Y: null },
 ];
 
 export const etfDetail: EtfDetailDto = {

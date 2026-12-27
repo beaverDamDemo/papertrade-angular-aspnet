@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { PortfolioDto, TradeDto, TradeSide, ValuePointDto } from '../../core/api/api-types';
 import { DoughnutChart } from '../../shared/charts/doughnut-chart';
 import { LineChart, LineSeries } from '../../shared/charts/line-chart';
+import { addDays } from '../../shared/dates';
 import { injectNarrow } from '../../shared/narrow';
 import { SignedValue } from '../../shared/signed-value';
 import { TradesTable } from './trades-table';
@@ -66,6 +67,18 @@ export class PortfolioView {
   private readonly narrow = injectNarrow();
 
   protected readonly gain = computed(() => this.portfolio().totalValue - this.portfolio().startingCash);
+
+  /** The live portfolio has daily prices, a simulation weekly ones. */
+  protected readonly live = computed(() => this.portfolio().kind === 'Live');
+
+  /** Gain or loss of the last trading day; null in simulations and before there are two daily points. */
+  protected readonly dayChange = computed(() => {
+    const [previous, last] = this.history().slice(-2);
+    // Points a week apart are weekly prices: the API falls back to them when it has no daily ones
+    if (!this.live() || !last || previous.value <= 0 || addDays(previous.date, 7) <= last.date) return null;
+    const amount = last.value - previous.value;
+    return { amount, percent: amount / previous.value };
+  });
 
   protected readonly historyLabels = computed(() => this.history().map((p) => p.date));
   protected readonly historySeries = computed<LineSeries[]>(() => [

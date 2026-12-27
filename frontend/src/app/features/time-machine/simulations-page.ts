@@ -101,7 +101,7 @@ export class SimulationsPage {
     this.market
       .getEtfs()
       .pipe(
-        map((etfs) => etfs.reduce((latest, e) => (e.latestDate > latest ? e.latestDate : latest), '')),
+        map((etfs) => etfs.reduce((latest, e) => (e.latestWeek > latest ? e.latestWeek : latest), '')),
         switchMap((latestPriceDate) =>
           this.dialog
             .open<CreateSimulationDialog, CreateSimulationData, SimulationDto>(CreateSimulationDialog, {

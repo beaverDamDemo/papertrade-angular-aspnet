@@ -171,10 +171,15 @@ git checkout src/environments/environment.ts   # undo the generated file
 
 ### Updating prices later
 
-Prices are committed CSV files. You can add new weeks in either of two ways:
+Prices update themselves: the API downloads new daily and weekly prices from Yahoo Finance at startup and every 4 hours
+(`PriceRefresh__IntervalHours`; switch off with `PriceRefresh__Automatic` = `false`). The Admin page shows the latest day
+per ETF. This needs the app to stay awake, so keep an uptime monitor on `/health`. A new database gets only the weekly
+CSVs at first, and its daily prices within a few minutes.
 
-- **Recommended:** run the importer locally (see README), commit the updated CSVs and redeploy. On startup the
+You can also add prices by hand:
+
+- **Weekly CSV files:** run the importer locally (see README), commit the updated CSVs and redeploy. On startup the
   API appends only the new weeks.
-- **From the app:** on the Admin page, **Download new weeks** downloads from Yahoo Finance directly into the
+- **From the app:** on the Admin page, **Download new prices** downloads from Yahoo Finance directly into the
   database, at most once per 10 minutes. Those weeks are not in the CSVs, so commit refreshed CSVs eventually
   as well.

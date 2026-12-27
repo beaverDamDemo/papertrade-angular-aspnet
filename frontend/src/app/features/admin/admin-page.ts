@@ -75,19 +75,20 @@ import { Confirmer } from '../../shared/confirm-dialog';
       <div class="head">
         <h2 id="prices-heading">Price data</h2>
         <button mat-flat-button type="button" (click)="refresh()" [disabled]="refreshing()">
-          <mat-icon>sync</mat-icon> Download new weeks
+          <mat-icon>sync</mat-icon> Download new prices
         </button>
       </div>
       <p class="muted">
-        Weekly adjusted closes. "Download new weeks" fetches every ETF from Yahoo Finance and appends weeks newer than
-        the stored ones. It takes a while and is allowed once per 10 minutes.
+        Daily closes for the live portfolio and weekly adjusted closes for the time machine and strategies. New prices
+        arrive automatically every few hours. "Download new prices" fetches them now: it takes a while and is allowed
+        once per 10 minutes.
       </p>
       @if (refreshing() || prices.isLoading()) {
         <mat-progress-bar mode="indeterminate" />
       }
       @if (lastRefresh(); as result) {
         <p role="status" class="result">
-          Added {{ result.totalAdded }} {{ result.totalAdded === 1 ? 'week' : 'weeks' }}.
+          Added {{ result.addedDays }} daily and {{ result.addedWeeks }} weekly prices.
           @if (failed().length > 0) {
             Failed: {{ failed().join(', ') }}.
           }
@@ -114,6 +115,10 @@ import { Confirmer } from '../../shared/confirm-dialog';
             <ng-container matColumnDef="latestDate">
               <th mat-header-cell *matHeaderCellDef>Latest week</th>
               <td mat-cell *matCellDef="let p">{{ (p.latestDate | date: 'mediumDate') ?? '—' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="latestDay">
+              <th mat-header-cell *matHeaderCellDef>Latest day</th>
+              <td mat-cell *matCellDef="let p">{{ (p.latestDay | date: 'mediumDate') ?? '—' }}</td>
             </ng-container>
             <ng-container matColumnDef="count">
               <th mat-header-cell *matHeaderCellDef class="num">Weeks</th>
@@ -152,7 +157,7 @@ export class AdminPage {
   protected readonly myId = computed(() => this.auth.user()?.id);
   protected readonly message = errorMessage;
   protected readonly userColumns = ['username', 'email', 'role', 'createdAt', 'actions'];
-  protected readonly priceColumns = ['symbol', 'name', 'firstDate', 'latestDate', 'count'];
+  protected readonly priceColumns = ['symbol', 'name', 'latestDay', 'firstDate', 'latestDate', 'count'];
 
   protected removeUser(user: AdminUserDto): void {
     this.confirmer

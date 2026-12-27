@@ -381,6 +381,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/etfs/{symbol}/daily-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    symbol: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PricePointDto"][];
+                        "application/json": components["schemas"]["PricePointDto"][];
+                        "text/json": components["schemas"]["PricePointDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portfolio": {
         parameters: {
             query?: never;
@@ -1387,6 +1437,10 @@ export interface components {
             latestPrice: number;
             /** Format: date */
             latestDate: string;
+            /** Format: date */
+            latestWeek: string;
+            /** Format: double */
+            change1D?: number | null;
             /** Format: double */
             change1W?: number | null;
             /** Format: double */
@@ -1411,6 +1465,10 @@ export interface components {
             latestPrice: number;
             /** Format: date */
             latestDate: string;
+            /** Format: date */
+            latestWeek: string;
+            /** Format: double */
+            change1D?: number | null;
             /** Format: double */
             change1W?: number | null;
             /** Format: double */
@@ -1470,14 +1528,20 @@ export interface components {
         PriceRefreshItemDto: {
             symbol: string;
             /** Format: int32 */
-            added: number;
+            addedWeeks: number;
+            /** Format: int32 */
+            addedDays: number;
             /** Format: date */
             latestDate?: string | null;
+            /** Format: date */
+            latestDay?: string | null;
             error?: string | null;
         };
         PriceRefreshResultDto: {
             /** Format: int32 */
-            totalAdded: number;
+            addedWeeks: number;
+            /** Format: int32 */
+            addedDays: number;
             items: components["schemas"]["PriceRefreshItemDto"][];
         };
         PriceStatusDto: {
@@ -1489,6 +1553,8 @@ export interface components {
             latestDate?: string | null;
             /** Format: int32 */
             count: number;
+            /** Format: date */
+            latestDay?: string | null;
         };
         ProblemDetails: {
             type?: string | null;

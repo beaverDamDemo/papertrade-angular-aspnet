@@ -59,7 +59,7 @@
         </div>
         <div class="num">
           <div class="price">{{ e.latestPrice | currency: 'USD' }}</div>
-          <div class="muted small">Week of {{ e.latestDate | date: 'mediumDate' }}</div>
+          <div class="muted small">{{ data.portfolio.kind === 'Live' && e.change1D !== null ? 'Close of' : 'Week of' }} {{ e.latestDate | date: 'mediumDate' }}</div>
         </div>
       </header>
 

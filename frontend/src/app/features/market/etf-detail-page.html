@@ -19,7 +19,14 @@
     </div>
     <div class="price">
       <div class="value">{{ e.latestPrice | currency: 'USD' }}</div>
-      <div class="muted">Week of {{ e.latestDate | date: 'mediumDate' }} · <app-signed-value [value]="e.change1W" format="percent" /> 1W</div>
+      <div class="muted">
+        @if (e.change1D !== null) {
+          Close of {{ e.latestDate | date: 'mediumDate' }} · <app-signed-value [value]="e.change1D" format="percent" /> 1D ·
+        } @else {
+          Week of {{ e.latestDate | date: 'mediumDate' }} ·
+        }
+        <app-signed-value [value]="e.change1W" format="percent" /> 1W
+      </div>
     </div>
   </header>
   @if (description(); as text) {
@@ -61,13 +68,16 @@
           <mat-button-toggle [value]="r">{{ r }}</mat-button-toggle>
         }
       </mat-button-toggle-group>
+      @if (isDaily() && prices.hasValue() && prices.value().length === 0) {
+        <p class="muted">No daily prices yet. They arrive with the next automatic update.</p>
+      }
       @if (prices.isLoading()) {
         <mat-progress-bar mode="indeterminate" />
       }
       <app-line-chart
         [labels]="chartLabels()"
         [series]="chartSeries()"
-        [ariaLabel]="e.symbol + ' weekly adjusted close, ' + range()"
+        [ariaLabel]="e.symbol + (isDaily() ? ' daily close, ' : ' weekly adjusted close, ') + range()"
       />
     </mat-card-content>
   </mat-card>

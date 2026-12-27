@@ -7,7 +7,7 @@ using PaperTrade.Api.Services;
 
 namespace PaperTrade.Api.Controllers
 {
-    /// <summary>The signed-in user's live portfolio, traded at the latest weekly prices.</summary>
+    /// <summary>The signed-in user's live portfolio, traded at the latest daily close.</summary>
     [ApiController]
     [Route("portfolio")]
     [Authorize]
@@ -57,7 +57,7 @@ namespace PaperTrade.Api.Controllers
             return Ok(await _trading.GetTradesAsync(id, page, pageSize, symbol, ct));
         }
 
-        /// <summary>Weekly value, cash and cost basis from the first trade week to the latest price week.</summary>
+        /// <summary>Value, cash and cost basis per trading day from the first trade to the latest close.</summary>
         [HttpGet("history")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<IReadOnlyList<ValuePointDto>>> GetHistory(CancellationToken ct)
