@@ -131,7 +131,15 @@ namespace PaperTrade.Api.Services.Prices
             IReadOnlyList<PricePointDto>? weeks = [];
             if (!onlyDueWeeks || latestWeek == null || latestWeek.Value.AddDays(14) <= today)
                 weeks = await _downloader.DownloadAsync(etf.Symbol, today, ct);
-            // Append only: weeks already stored are never rewritten
+            var adjusted = true;
+            if (weeks is { Count: > 0 } && latestWeek != null)
+            {
+                // Saved together with the new weeks below, so old and new ones always fit together
+                var storedWeeks = await _db.EtfPrices.Where(p => p.EtfId == etf.Id).ToListAsync(ct);
+                adjusted = WeeklyPriceAdjuster.TryAdjust(storedWeeks, weeks);
+                if (!adjusted)
+                    _logger.LogWarning("Stored weeks of {Symbol} do not match the download and were left as they are.", etf.Symbol);
+            }
             var newWeeks = (weeks ?? []).Where(r => latestWeek == null || r.Date > latestWeek).ToList();
             _db.EtfPrices.AddRange(newWeeks.Select(r => new EtfPrice { EtfId = etf.Id, Date = r.Date, Close = r.Close }));
 
@@ -159,7 +167,7 @@ namespace PaperTrade.Api.Services.Prices
                 latestDay = newDays[^1].Date;
             return new PriceRefreshItemDto(etf.Symbol, newWeeks.Count, newDays.Count,
                 newWeeks.Count > 0 ? newWeeks[^1].Date : latestWeek, latestDay,
-                weeks == null || daily == null ? "Download failed." : null);
+                weeks == null || daily == null ? "Download failed." : adjusted ? null : "Older weeks could not be adjusted for dividends.");
         }
 
         private Task<Dictionary<int, DateOnly>> LatestDaysAsync(CancellationToken ct) =>

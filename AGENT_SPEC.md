@@ -726,7 +726,7 @@ One line each: date, decision, reason.
   and duplicates before sending. Server errors keyed `Scenarios[i].…` show under that scenario's card.
 - 2026-12-20: Admin refresh shares the importer's `YahooDownloader.cs` as a linked source file in the API csproj
   (no shared library project): one copy of the download and week-snapping rules. It only appends weeks newer than
-  the stored latest week; stored weeks are never rewritten.
+  the stored latest week; stored weeks are never rewritten (changed on 2026-12-27: they are adjusted for dividends).
 - 2026-12-20: `UseRateLimiter` moved after `UseAuthorization`, so a non-admin gets 403 and cannot spend the
   app-wide PriceRefresh permit.
 - 2026-12-20: Pages keep their own inline progress bars next to their content; the global bar under the toolbar
@@ -784,5 +784,8 @@ One line each: date, decision, reason.
 - 2026-12-27: "What if I had started earlier?" puts today's total value into today's mix (cash stays cash) at a past date and
   leaves it alone. Calculated in the browser (`features/what-if/what-if.ts`): daily closes for 1 week and 1 month, otherwise
   dividend-adjusted weekly prices, continued to today with daily closes. Curiosity only, nothing is stored.
-- 2026-12-27: Known issue: new weekly prices are appended without adjusting the stored older weeks for dividends paid since, so
-  weekly returns of distributing funds miss a dividend at such a seam (up to 0.8% for VNQ so far). Not fixed yet.
+- 2026-12-27: Weekly prices are dividend-adjusted, so each dividend changes all earlier weeks. A refresh now updates stored weeks
+  from the same download as the new ones (`WeeklyPriceAdjuster`), which also repairs gaps from the append-only time. It
+  changes nothing when the download misses a stored week or differs by more than dividends can explain (split, shifted
+  weeks, unadjusted closes); the Admin page then shows an error for that ETF. Trades in existing simulations keep their
+  old prices, so holdings of distributing funds lose about their dividend yield per real year that the simulation is kept.

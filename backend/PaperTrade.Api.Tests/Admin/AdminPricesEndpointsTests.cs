@@ -104,7 +104,7 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
         {
             var stored = await db.EtfPrices.Where(p => p.Etf!.Symbol == "SPY" && p.Date >= spyLatest).OrderBy(p => p.Date).ToListAsync();
             Assert.Equal(3, stored.Count);
-            Assert.NotEqual(1m, stored[0].Close); // the existing week was not overwritten
+            Assert.NotEqual(1m, stored[0].Close); // a download that does not fit the stored weeks never overwrites them
         });
 
         // The automatic update runs the same code again: nothing is stored twice

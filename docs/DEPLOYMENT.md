@@ -179,7 +179,7 @@ CSVs at first, and its daily prices within a few minutes.
 You can also add prices by hand:
 
 - **Weekly CSV files:** run the importer locally (see README), commit the updated CSVs and redeploy. On startup the
-  API appends only the new weeks.
+  API appends only the new weeks. The next download from Yahoo adjusts the older ones for dividends.
 - **From the app:** on the Admin page, **Download new prices** downloads from Yahoo Finance directly into the
   database, at most once per 10 minutes. Those weeks are not in the CSVs, so commit refreshed CSVs eventually
   as well.
