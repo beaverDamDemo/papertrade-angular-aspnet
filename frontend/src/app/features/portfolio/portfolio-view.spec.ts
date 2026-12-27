@@ -48,6 +48,7 @@ describe('PortfolioView', () => {
     fixture.componentRef.setInput('explainable', true);
     await fixture.whenStable();
     expect(el.querySelector('app-ai-notice')?.textContent).toContain('graphics card');
+    expect(el.querySelector('app-ai-notice')?.textContent).toContain('up to 2 minutes');
   });
 
   it('shows the empty state without holdings', async () => {

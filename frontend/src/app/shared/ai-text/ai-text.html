@@ -5,7 +5,7 @@
     <mat-progress-bar mode="indeterminate" [attr.aria-label]="state() === 'writing' ? 'Writing' : 'Looking for Ollama'" />
     @if (blocks().length === 0) {
       <p class="muted">
-        {{ state() === 'connecting' ? 'Looking for Ollama on this computer…' : 'Starting ' + model() + '. The first answer can take a minute…' }}
+        {{ state() === 'connecting' ? 'Looking for Ollama on this computer…' : 'Starting ' + model() + '. This usually takes up to 2 minutes, or longer on a slower computer…' }}
       </p>
     }
   }

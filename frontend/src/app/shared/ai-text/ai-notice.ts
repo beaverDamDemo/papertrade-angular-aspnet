@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
       <strong>The AI runs on your own computer.</strong> It needs
       <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> installed and running, and works best
       with a 12 GB graphics card, such as an RTX 3060. With less memory, use a smaller model.
+      <strong>An answer usually takes up to 2 minutes</strong>, or longer on a slower computer.
     </span>
   `,
   styles: `
