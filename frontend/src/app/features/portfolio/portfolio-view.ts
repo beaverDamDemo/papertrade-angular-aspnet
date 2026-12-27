@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { DividendDto, PortfolioDto, TradeDto, TradeSide, ValuePointDto } from '../../core/api/api-types';
+import { AiNotice } from '../../shared/ai-text/ai-notice';
 import { DoughnutChart } from '../../shared/charts/doughnut-chart';
 import { LineChart, LineSeries } from '../../shared/charts/line-chart';
 import { addDays } from '../../shared/dates';
@@ -38,6 +39,7 @@ export interface TradeRequest {
     MatCardModule,
     MatIconModule,
     MatTableModule,
+    AiNotice,
     LineChart,
     DoughnutChart,
     SignedValue,

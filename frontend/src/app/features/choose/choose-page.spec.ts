@@ -71,6 +71,7 @@ describe('ChoosePage', () => {
   it('asks the AI only on request, and closes the text when an answer changes', async () => {
     const { el, settle, click, pick, chat } = await answered();
     expect(chat).not.toHaveBeenCalled();
+    expect(el.querySelector('app-ai-notice')?.textContent).toContain('Ollama');
 
     click('Explain with AI');
     await settle();

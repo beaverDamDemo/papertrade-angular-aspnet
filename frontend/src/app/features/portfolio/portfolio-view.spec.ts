@@ -40,6 +40,16 @@ describe('PortfolioView', () => {
     expect(cards()).not.toContain('last trading day');
   });
 
+  it('says what the local AI needs only where it is offered', async () => {
+    const fixture = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-ai-notice')).toBeNull();
+
+    fixture.componentRef.setInput('explainable', true);
+    await fixture.whenStable();
+    expect(el.querySelector('app-ai-notice')?.textContent).toContain('graphics card');
+  });
+
   it('shows the empty state without holdings', async () => {
     const el = (await render(emptyPortfolio)).nativeElement as HTMLElement;
 

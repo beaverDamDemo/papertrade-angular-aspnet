@@ -69,6 +69,10 @@
     </div>
   </div>
 
+  @if (explainable() && p.holdings.length > 0) {
+    <app-ai-notice class="ai-notice" />
+  }
+
   @if (p.holdings.length === 0) {
     <p class="empty">
       No holdings yet.

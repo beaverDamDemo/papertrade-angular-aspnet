@@ -16,6 +16,7 @@ import { ALL_PRICES_FROM, MarketApi } from '../../core/api/market-api';
 import { PortfolioApi } from '../../core/api/portfolio-api';
 import { Notifier } from '../../core/errors/notifier';
 import { errorMessage } from '../../core/errors/problem-details';
+import { AiNotice } from '../../shared/ai-text/ai-notice';
 import { AiText } from '../../shared/ai-text/ai-text';
 import { Confirmer } from '../../shared/confirm-dialog';
 import { SignedValue } from '../../shared/signed-value';
@@ -58,6 +59,7 @@ const amount = (value: number) =>
     MatInputModule,
     MatProgressBarModule,
     MatRadioModule,
+    AiNotice,
     AiText,
     SignedValue,
   ],

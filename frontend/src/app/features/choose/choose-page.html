@@ -136,6 +136,7 @@
           <mat-icon>insights</mat-icon> Compare in the strategy simulator
         </button>
       </div>
+      <app-ai-notice />
       @if (explaining()) {
         <mat-card appearance="outlined"><mat-card-content><app-ai-text [messages]="messages()" /></mat-card-content></mat-card>
       }
