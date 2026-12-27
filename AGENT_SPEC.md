@@ -647,7 +647,7 @@ action when stopping.
 (none)
 
 ### Next action
-Apply migration `AddDividends` to production **before** pushing the dividends commit, then push. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
+None open. Migrations up to `AddDividends` were applied to production on 2026-12-27. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
 (runasp.net), Aiven PostgreSQL 17. Details in docs/DEPLOYMENT.md.
 
 ---
