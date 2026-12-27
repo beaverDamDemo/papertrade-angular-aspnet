@@ -15,11 +15,13 @@ namespace PaperTrade.Api.Controllers
     {
         private readonly IPortfolioService _portfolios;
         private readonly ITradingService _trading;
+        private readonly IDividendService _dividends;
 
-        public PortfolioController(IPortfolioService portfolios, ITradingService trading)
+        public PortfolioController(IPortfolioService portfolios, ITradingService trading, IDividendService dividends)
         {
             _portfolios = portfolios;
             _trading = trading;
+            _dividends = dividends;
         }
 
         [HttpGet]
@@ -65,6 +67,16 @@ namespace PaperTrade.Api.Controllers
             if (await LivePortfolioIdAsync(ct) is not int id)
                 return Unauthorized();
             return Ok(await _trading.GetHistoryAsync(id, ct: ct));
+        }
+
+        /// <summary>The latest dividends received, newest first.</summary>
+        [HttpGet("dividends")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IReadOnlyList<DividendDto>>> GetDividends(CancellationToken ct)
+        {
+            if (await LivePortfolioIdAsync(ct) is not int id)
+                return Unauthorized();
+            return Ok(await _dividends.GetAsync(id, ct));
         }
 
         [HttpPost("reset")]

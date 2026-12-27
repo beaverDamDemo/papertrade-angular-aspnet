@@ -25,6 +25,8 @@ namespace PaperTrade.Api.Data
         public DbSet<Etf> Etfs { get; set; }
         public DbSet<EtfPrice> EtfPrices { get; set; }
         public DbSet<EtfDailyPrice> EtfDailyPrices { get; set; }
+        public DbSet<EtfDividend> EtfDividends { get; set; }
+        public DbSet<PortfolioDividend> PortfolioDividends { get; set; }
         public DbSet<Portfolio> Portfolios { get; set; }
         public DbSet<Holding> Holdings { get; set; }
         public DbSet<Trade> Trades { get; set; }
@@ -73,6 +75,34 @@ namespace PaperTrade.Api.Data
                     .WithMany()
                     .HasForeignKey(p => p.EtfId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<EtfDividend>(dividend =>
+            {
+                dividend.ToTable(TablePrefix + "etf_dividends");
+                dividend.HasKey(d => new { d.EtfId, d.ExDate });
+                dividend.Property(d => d.AmountPerShare).HasPrecision(18, 6);
+                dividend.HasOne(d => d.Etf)
+                    .WithMany()
+                    .HasForeignKey(d => d.EtfId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PortfolioDividend>(dividend =>
+            {
+                dividend.ToTable(TablePrefix + "portfolio_dividends");
+                dividend.HasKey(d => new { d.PortfolioId, d.EtfId, d.ExDate });
+                dividend.Property(d => d.Quantity).HasPrecision(18, 6);
+                dividend.Property(d => d.AmountPerShare).HasPrecision(18, 6);
+                dividend.Property(d => d.Total).HasPrecision(18, 2);
+                dividend.HasOne(d => d.Portfolio)
+                    .WithMany()
+                    .HasForeignKey(d => d.PortfolioId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                dividend.HasOne(d => d.Etf)
+                    .WithMany()
+                    .HasForeignKey(d => d.EtfId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             // Money numeric(18,2), prices numeric(18,4), quantities numeric(18,6)

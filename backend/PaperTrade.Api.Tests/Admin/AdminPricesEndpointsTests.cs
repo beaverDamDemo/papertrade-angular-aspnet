@@ -30,12 +30,12 @@ public class AdminPricesEndpointsTests : IClassFixture<AdminPricesEndpointsTests
             });
 
         /// <summary>SPY gets two (made-up) days, one of them on every call; AGG fails.</summary>
-        public Task<IReadOnlyList<PricePointDto>?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PricePointDto>?>(symbol switch
+        public Task<DailyDownload?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default) =>
+            Task.FromResult(symbol switch
             {
-                "SPY" => [new(SpyLatest.AddDays(1), 5m), new(SpyLatest.AddDays(2), 6m)],
+                "SPY" => new DailyDownload([new(SpyLatest.AddDays(1), 5m), new(SpyLatest.AddDays(2), 6m)], []),
                 "AGG" => null,
-                _ => []
+                _ => new DailyDownload([], [])
             });
     }
 

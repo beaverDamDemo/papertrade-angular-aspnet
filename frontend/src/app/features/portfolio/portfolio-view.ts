@@ -5,13 +5,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { PortfolioDto, TradeDto, TradeSide, ValuePointDto } from '../../core/api/api-types';
+import { DividendDto, PortfolioDto, TradeDto, TradeSide, ValuePointDto } from '../../core/api/api-types';
 import { DoughnutChart } from '../../shared/charts/doughnut-chart';
 import { LineChart, LineSeries } from '../../shared/charts/line-chart';
 import { addDays } from '../../shared/dates';
 import { injectNarrow } from '../../shared/narrow';
 import { SignedValue } from '../../shared/signed-value';
 import { TradesTable } from './trades-table';
+
+const RECENT_DIVIDENDS = 10;
 
 export interface TradeRequest {
   side: TradeSide;
@@ -48,6 +50,8 @@ export class PortfolioView {
   readonly portfolio = input.required<PortfolioDto>();
   readonly history = input<ValuePointDto[]>([]);
   readonly recentTrades = input<TradeDto[]>([]);
+  /** Dividends received, newest first (live portfolio only). */
+  readonly dividends = input<DividendDto[]>([]);
   /** Link to the full trade history; null hides it (e.g. the time machine has its own tab). */
   readonly tradesLink = input<string | null>('/portfolio/trades');
   /** Where the empty state sends people to buy; null hides the link. */
@@ -94,6 +98,11 @@ export class PortfolioView {
     ...this.portfolio().holdings.map((h) => h.marketValue),
     this.portfolio().cash,
   ]);
+
+  protected readonly recentDividends = computed(() => this.dividends().slice(0, RECENT_DIVIDENDS));
+  protected readonly dividendColumns = computed(() =>
+    this.narrow() ? ['exDate', 'symbol', 'total'] : ['exDate', 'symbol', 'quantity', 'amountPerShare', 'total'],
+  );
 
   protected readonly holdingColumns = computed(() =>
     this.narrow()

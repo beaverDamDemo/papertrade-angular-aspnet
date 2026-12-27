@@ -32,7 +32,7 @@ namespace PaperTrade.Api.Services
         /// </summary>
         Task<IReadOnlyList<ValuePointDto>?> GetHistoryAsync(int portfolioId, DateOnly? asOf = null, CancellationToken ct = default);
 
-        /// <summary>Deletes holdings and trades and restores the starting cash.</summary>
+        /// <summary>Deletes holdings, trades and dividends and restores the starting cash.</summary>
         Task<PortfolioDto?> ResetAsync(int portfolioId, CancellationToken ct = default);
     }
 
@@ -65,6 +65,10 @@ namespace PaperTrade.Api.Services
             var realized = await _db.Trades
                 .Where(t => t.PortfolioId == portfolioId && t.RealizedPnl != null)
                 .SumAsync(t => t.RealizedPnl, ct) ?? 0m;
+
+            var dividends = await _db.PortfolioDividends
+                .Where(d => d.PortfolioId == portfolioId)
+                .SumAsync(d => d.Total, ct);
 
             var rows = portfolio.Holdings
                 .Select(h =>
@@ -103,6 +107,7 @@ namespace PaperTrade.Api.Services
                 portfolio.StartingCash > 0 ? Fraction((totalValue - portfolio.StartingCash) / portfolio.StartingCash) : 0m,
                 holdings.Sum(h => h.UnrealizedPnl),
                 realized,
+                dividends,
                 valuationDate,
                 _settings.TradeFee,
                 holdings);
@@ -242,7 +247,12 @@ namespace PaperTrade.Api.Services
 
             if (asOf == null && trades.Count == 0)
                 return [new ValuePointDto(end, portfolio.StartingCash, portfolio.StartingCash, 0m)];
-            if (asOf == null && await BuildDailyHistoryAsync(portfolio.StartingCash, trades, end, ct) is { } daily)
+            var dividends = await _db.PortfolioDividends.AsNoTracking()
+                .Where(d => d.PortfolioId == portfolioId)
+                .OrderBy(d => d.ExDate)
+                .Select(d => new HistoryDividend(d.ExDate, d.Total))
+                .ToListAsync(ct);
+            if (asOf == null && await BuildDailyHistoryAsync(portfolio.StartingCash, trades, dividends, end, ct) is { } daily)
                 return daily;
 
             var start = portfolio.StartDate ?? (trades.Count > 0 ? trades[0].PriceDate : end);
@@ -263,7 +273,7 @@ namespace PaperTrade.Api.Services
                 .ToDictionary(p => (p.EtfId, p.Date), p => p.Close);
 
             return PortfolioHistoryCalculator.Build(portfolio.StartingCash, trades, weeks,
-                (etfId, week) => prices.TryGetValue((etfId, week), out var close) ? close : null);
+                (etfId, week) => prices.TryGetValue((etfId, week), out var close) ? close : null, dividends);
         }
 
         public async Task<PortfolioDto?> ResetAsync(int portfolioId, CancellationToken ct = default)
@@ -277,6 +287,7 @@ namespace PaperTrade.Api.Services
 
             _db.Holdings.RemoveRange(portfolio.Holdings);
             _db.Trades.RemoveRange(portfolio.Trades);
+            _db.PortfolioDividends.RemoveRange(await _db.PortfolioDividends.Where(d => d.PortfolioId == portfolioId).ToListAsync(ct));
             portfolio.Cash = portfolio.StartingCash;
             portfolio.Version = Guid.NewGuid();
             await _db.SaveChangesAsync(ct);
@@ -290,7 +301,7 @@ namespace PaperTrade.Api.Services
         /// weekly history is used then).
         /// </summary>
         private async Task<IReadOnlyList<ValuePointDto>?> BuildDailyHistoryAsync(
-            decimal startingCash, IReadOnlyList<HistoryTrade> trades, DateOnly end, CancellationToken ct)
+            decimal startingCash, IReadOnlyList<HistoryTrade> trades, IReadOnlyList<HistoryDividend> dividends, DateOnly end, CancellationToken ct)
         {
             if (trades.Count == 0)
                 return null;
@@ -337,7 +348,7 @@ namespace PaperTrade.Api.Services
 
             return PortfolioHistoryCalculator.Build(startingCash, dated, days,
                 (etfId, day) => daily.TryGetValue((etfId, day), out var close) ? close
-                    : weekly.TryGetValue((etfId, day), out var weekClose) ? weekClose : null);
+                    : weekly.TryGetValue((etfId, day), out var weekClose) ? weekClose : null, dividends);
         }
 
         private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;

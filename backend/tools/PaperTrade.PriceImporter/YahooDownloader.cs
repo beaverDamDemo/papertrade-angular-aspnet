@@ -4,7 +4,11 @@ namespace PaperTrade.PriceImporter;
 
 public record PriceRow(DateOnly Date, decimal Close);
 
-public record DownloadResult(string? LongName, IReadOnlyList<PriceRow> Rows);
+/// <summary>A dividend per share in the currency of the prices.</summary>
+public record DividendRow(DateOnly ExDate, decimal Amount);
+
+/// <summary>Dividends are filled in by the daily download only.</summary>
+public record DownloadResult(string? LongName, IReadOnlyList<PriceRow> Rows, IReadOnlyList<DividendRow>? Dividends = null);
 
 /// <summary>Weekly adjusted closes and daily closes from the Yahoo Finance chart API, one symbol per call.</summary>
 public class YahooDownloader
@@ -33,8 +37,8 @@ public class YahooDownloader
         FetchAsync(symbol, "1wk", Period1, root => Parse(symbol, root, today));
 
     /// <summary>
-    /// Returns the real closes (not dividend-adjusted) of finished trading days since <paramref name="from"/>, or
-    /// null after 3 failed attempts.
+    /// Returns the real closes (not dividend-adjusted) of finished trading days since <paramref name="from"/> and the
+    /// dividends of that period, or null after 3 failed attempts.
     /// </summary>
     public Task<DownloadResult?> DownloadDailyAsync(string symbol, DateOnly from, DateTimeOffset now) =>
         FetchAsync(symbol, "1d", new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeSeconds(),
@@ -110,7 +114,23 @@ public class YahooDownloader
             if (date <= lastFinalDay)
                 byDate[date] = Math.Round(closes[i].GetDecimal(), 4, MidpointRounding.AwayFromZero);
         }
-        return new DownloadResult(longName, byDate.Select(p => new PriceRow(p.Key, p.Value)).ToList());
+        return new DownloadResult(longName, byDate.Select(p => new PriceRow(p.Key, p.Value)).ToList(), ParseDividends(result, zone));
+    }
+
+    private static List<DividendRow> ParseDividends(JsonElement result, TimeZoneInfo zone)
+    {
+        // "events" is missing when nothing was paid
+        if (!result.TryGetProperty("events", out var events) || !events.TryGetProperty("dividends", out var dividends))
+            return [];
+        return dividends.EnumerateObject()
+            .Select(d => new DividendRow(
+                DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(d.Value.GetProperty("date").GetInt64()), zone).DateTime),
+                Math.Round(d.Value.GetProperty("amount").GetDecimal(), 6, MidpointRounding.AwayFromZero)))
+            .Where(d => d.Amount > 0)
+            .GroupBy(d => d.ExDate) // a regular and a special dividend on the same day are one payment
+            .Select(g => new DividendRow(g.Key, g.Sum(d => d.Amount)))
+            .OrderBy(d => d.ExDate)
+            .ToList();
     }
 
     private DownloadResult Parse(string symbol, JsonElement root, DateOnly today)

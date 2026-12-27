@@ -33,6 +33,7 @@ export const RECENT_TRADES = 5;
         [portfolio]="p"
         [history]="history.value() ?? []"
         [recentTrades]="recent.value()?.items ?? []"
+        [dividends]="dividends.value() ?? []"
         [explainable]="true"
         (explain)="explain()"
         (trade)="trade($event)"
@@ -53,6 +54,7 @@ export class PortfolioPage {
   protected readonly portfolio = rxResource({ stream: () => this.api.get() });
   protected readonly history = rxResource({ stream: () => this.api.history() });
   protected readonly recent = rxResource({ stream: () => this.api.trades(1, RECENT_TRADES) });
+  protected readonly dividends = rxResource({ stream: () => this.api.dividends() });
   protected readonly message = errorMessage;
 
   protected trade(request: TradeRequest): void {
@@ -123,7 +125,7 @@ export class PortfolioPage {
     this.confirmer
       .confirm({
         title: 'Reset portfolio?',
-        message: 'This deletes all holdings and trades and restores your starting cash. It cannot be undone.',
+        message: 'This deletes all holdings, trades and dividends and restores your starting cash. It cannot be undone.',
         confirmText: 'Reset',
         danger: true,
       })
@@ -134,6 +136,7 @@ export class PortfolioPage {
           this.portfolio.set(portfolio);
           this.history.reload();
           this.recent.reload();
+          this.dividends.set([]);
         }),
       )
       .subscribe({

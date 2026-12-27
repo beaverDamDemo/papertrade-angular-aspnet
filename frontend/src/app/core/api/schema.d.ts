@@ -606,6 +606,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/dividends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DividendDto"][];
+                        "application/json": components["schemas"]["DividendDto"][];
+                        "text/json": components["schemas"]["DividendDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portfolio/reset": {
         parameters: {
             query?: never;
@@ -1428,6 +1465,18 @@ export interface components {
             /** Format: date */
             startDate: string;
         };
+        DividendDto: {
+            symbol: string;
+            name: string;
+            /** Format: date */
+            exDate: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            amountPerShare: number;
+            /** Format: double */
+            total: number;
+        };
         EtfDetailDto: {
             symbol: string;
             name: string;
@@ -1511,6 +1560,8 @@ export interface components {
             unrealizedPnl: number;
             /** Format: double */
             realizedPnl: number;
+            /** Format: double */
+            dividends: number;
             /** Format: date */
             valuationDate?: string | null;
             /** Format: double */

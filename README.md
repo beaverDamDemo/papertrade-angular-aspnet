@@ -20,7 +20,7 @@
   [Explain my portfolio](#explain-my-portfolio)
 - **Live portfolio:** start with $10,000 of virtual cash and buy or sell by shares or by dollar amount, with
   fractional shares and a flat $1 fee per trade. Shows holdings, realized and unrealized profit/loss, the
-  gain or loss of the last trading day, daily value history, allocation, full trade history, and a reset button.
+  gain or loss of the last trading day, dividends, daily value history, allocation, full trade history, and a reset button.
 - **Time machine:** start a separate portfolio at a past date (e.g. October 2007, before the 2008 crash) and step
   the market forward by a week, a month, three months or a year, trading as you go. The API never returns
   prices after the simulation's current week.
@@ -127,7 +127,9 @@ The model only gets figures the app calculated, and is told not to give advice. 
 ## Price data
 
 The live portfolio and market use real daily closes for 44 ETFs. The API downloads them from Yahoo Finance at startup
-and every few hours, and keeps working with the stored prices if a download fails. Dividends are not paid out.
+and every few hours, and keeps working with the stored prices if a download fails. Dividends of distributing funds are
+paid into the cash of everyone who held the fund before the ex-date, before tax. Accumulating funds reinvest them, so
+they are already in the price.
 
 The time machine and strategies use weekly adjusted closes (dividends reinvested) since 2000, which also come from the Yahoo Finance chart API. They are
 downloaded once into `backend/PaperTrade.Api/Data/Seed/` (`etfs.json` + `prices/{SYMBOL}.csv`, committed) and
@@ -159,6 +161,7 @@ Copy the `appsettings.Example*.json` files and fill them in, or use user-secrets
 | `RateLimiting:AuthPermitsPerMinute` | optional | login/register requests per IP per minute, default 10 |
 | `SeedAdmin:Email`, `SeedAdmin:Password`, `SeedAdmin:Username` | secret, optional | creates (or promotes) an Admin user at startup |
 | `Trading:StartingCash`, `Trading:TradeFee`, `Trading:MaxSimulationsPerUser` | `appsettings.json` | defaults 10000, 1.00, 5 |
+| `Trading:DividendsFrom` | optional | first ex-date for which live portfolios are paid dividends, default 2026-12-28 |
 | `PriceRefresh:DelaySeconds` | optional | pause between ETFs during a price update, default 1 |
 | `PriceRefresh:Automatic`, `PriceRefresh:IntervalHours` | optional | automatic price updates (default on, off in Development) and hours between them, default 4 |
 

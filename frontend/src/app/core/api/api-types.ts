@@ -25,6 +25,7 @@ export type HoldingDto = Schemas['HoldingDto'];
 export type TradeRequestDto = Schemas['TradeRequestDto'];
 export type TradeDto = Schemas['TradeDto'];
 export type TradeResultDto = Schemas['TradeResultDto'];
+export type DividendDto = Schemas['DividendDto'];
 export type TradePage = Schemas['TradeDtoPagedResult'];
 export type ValuePointDto = Schemas['ValuePointDto'];
 export type SimulationDto = Schemas['SimulationDto'];

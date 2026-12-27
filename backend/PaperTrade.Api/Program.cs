@@ -63,6 +63,7 @@ builder.Services.AddControllers()
 builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddScoped<ITradingService, TradingService>();
+builder.Services.AddScoped<IDividendService, DividendService>();
 builder.Services.AddScoped<ISimulationService, SimulationService>();
 builder.Services.AddScoped<IStrategyService, StrategyService>();
 builder.Services.AddScoped<IPriceAdminService, PriceAdminService>();

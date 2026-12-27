@@ -639,12 +639,15 @@ action when stopping.
 - [x] Daily prices for the live game: `EtfDailyPrice` table (migration `AddEtfDailyPrices`), `PriceUpdater` background
   service, `/etfs/{symbol}/daily-prices`, 1D changes, daily portfolio history, 1M/6M charts; 124 backend and 124
   frontend tests; checked with real downloads on PostgreSQL 17 (11,005 days for 44 ETFs)
+- [x] Dividends for live portfolios: tables `etf_dividends` and `portfolio_dividends` (migration `AddDividends`),
+  `DividendService`, `GET /portfolio/dividends`, `PortfolioDto.dividends`; 129 backend and 124 frontend tests; checked
+  on PostgreSQL 17 with the real December 2026 dividends of SPY and VHYD
 
 ### Blockers
 (none)
 
 ### Next action
-None open. Migration `AddEtfDailyPrices` was applied to production on 2026-12-27. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
+Apply migration `AddDividends` to production **before** pushing the dividends commit, then push. Live since 2026-12-26: https://papertrade-angular-aspnet-frontend.vercel.app (Vercel), https://papertrade-angular-aspnet-backend.runasp.net
 (runasp.net), Aiven PostgreSQL 17. Details in docs/DEPLOYMENT.md.
 
 ---
@@ -753,10 +756,15 @@ One line each: date, decision, reason.
 - 2026-12-27: Daily prices added at the owner's request: the live portfolio is a game people check every day. They live in
   their own table and only the live side reads them. The time machine and strategies stay weekly, because their long
   history and rules (weeks, `advance`) depend on it.
-- 2026-12-27: Daily closes are Yahoo's real closes, not dividend-adjusted, so prices match what brokers show. Dividends are
-  not paid out in the live portfolio, and a fund split is not handled: stored days and share counts would need adjusting.
+- 2026-12-27: Daily closes are Yahoo's real closes, not dividend-adjusted, so prices match what brokers show. A fund split is not handled: stored days and share counts would need adjusting.
 - 2026-12-27: `PriceUpdater` runs in the API at startup and every 4 hours (UptimeRobot keeps the free host awake). Off in
   Development and tests. A day counts as closed from 18:00 exchange time; missing days of the last 2 weeks are filled in,
   because Yahoo publishes some London closes late.
 - 2026-12-27: Live trades from before daily prices carry a week's Monday but its Friday close; the daily history replays
   them on that Friday.
+- 2026-12-27: Live portfolios are paid real dividends in cash, before tax. Shares from trades with a price date before the
+  ex-date are entitled; payment waits for the close of the ex-date, because until then people still trade at the price
+  that includes it. `DividendService.PayAsync` runs after every price update, and the key (portfolio, ETF, ex-date) prevents
+  paying twice.
+- 2026-12-27: Only ex-dates from `Trading:DividendsFrom` (2026-12-28) are paid: earlier live trades used dividend-adjusted
+  prices. Simulations and backtests get none, since their adjusted prices already include reinvested dividends.

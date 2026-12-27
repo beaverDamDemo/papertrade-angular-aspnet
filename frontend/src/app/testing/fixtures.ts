@@ -40,6 +40,7 @@ export const portfolio: PortfolioDto = {
   totalReturn: 0.0099,
   unrealizedPnl: 99,
   realizedPnl: 0,
+  dividends: 0,
   valuationDate: '2020-01-06',
   tradeFee: 1,
   holdings: [

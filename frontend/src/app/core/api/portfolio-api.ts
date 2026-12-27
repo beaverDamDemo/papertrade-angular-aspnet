@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PortfolioDto, TradePage, TradeRequestDto, TradeResultDto, ValuePointDto } from './api-types';
+import { DividendDto, PortfolioDto, TradePage, TradeRequestDto, TradeResultDto, ValuePointDto } from './api-types';
 
 /** The signed-in user's live portfolio: /portfolio. */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +26,11 @@ export class PortfolioApi {
 
   history(): Observable<ValuePointDto[]> {
     return this.http.get<ValuePointDto[]>(`${this.base}/history`);
+  }
+
+  /** Dividends received, newest first. */
+  dividends(): Observable<DividendDto[]> {
+    return this.http.get<DividendDto[]>(`${this.base}/dividends`);
   }
 
   reset(): Observable<PortfolioDto> {

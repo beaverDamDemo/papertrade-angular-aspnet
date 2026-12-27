@@ -18,6 +18,7 @@ namespace PaperTrade.Api.Dto
     /// <summary>
     /// A portfolio valued at <see cref="ValuationDate"/> (null only when the database has no prices).
     /// TotalReturn is a fraction of StartingCash. TradeFee is the current flat fee per order, for previews.
+    /// Dividends is the cash received so far (live only; time machine prices include reinvested dividends).
     /// </summary>
     public record PortfolioDto(
         int Id,
@@ -30,6 +31,7 @@ namespace PaperTrade.Api.Dto
         decimal TotalReturn,
         decimal UnrealizedPnl,
         decimal RealizedPnl,
+        decimal Dividends,
         DateOnly? ValuationDate,
         decimal TradeFee,
         IReadOnlyList<HoldingDto> Holdings);
@@ -63,6 +65,9 @@ namespace PaperTrade.Api.Dto
         decimal? RealizedPnl,
         DateOnly PriceDate,
         DateTime ExecutedAt);
+
+    /// <summary>A dividend credited to the cash of a live portfolio, for the shares held before ExDate.</summary>
+    public record DividendDto(string Symbol, string Name, DateOnly ExDate, decimal Quantity, decimal AmountPerShare, decimal Total);
 
     public record TradeResultDto(TradeDto Trade, PortfolioDto Portfolio);
 

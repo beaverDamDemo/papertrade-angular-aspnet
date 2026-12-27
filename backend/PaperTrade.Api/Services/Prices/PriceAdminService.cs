@@ -24,6 +24,7 @@ namespace PaperTrade.Api.Services.Prices
 
         private readonly PaperTradeDbContext _db;
         private readonly IPriceDownloader _downloader;
+        private readonly IDividendService _dividends;
         private readonly ILogger<PriceAdminService> _logger;
         private readonly TimeProvider _time;
         private readonly TimeSpan _delayBetweenSymbols;
@@ -31,12 +32,14 @@ namespace PaperTrade.Api.Services.Prices
         public PriceAdminService(
             PaperTradeDbContext db,
             IPriceDownloader downloader,
+            IDividendService dividends,
             ILogger<PriceAdminService> logger,
             TimeProvider time,
             IConfiguration configuration)
         {
             _db = db;
             _downloader = downloader;
+            _dividends = dividends;
             _logger = logger;
             _time = time;
             // Pause between symbols to be polite to Yahoo (0 in tests)
@@ -117,6 +120,7 @@ namespace PaperTrade.Api.Services.Prices
             _logger.LogInformation("Price refresh added {Days} days and {Weeks} weeks.", days, weeks);
             if (failed.Count > 0)
                 _logger.LogWarning("Price refresh failed for {Count} ETFs: {Symbols}.", failed.Count, string.Join(", ", failed));
+            await _dividends.PayAsync(ct);
             return new PriceRefreshResultDto(weeks, days, items);
         }
 
@@ -133,13 +137,21 @@ namespace PaperTrade.Api.Services.Prices
 
             // Look back a little: Yahoo sometimes publishes a day's price only days later. Stored days are kept as is.
             var from = latestDay?.AddDays(-DailyLookBackDays) ?? today.AddYears(-1);
-            var days = await _downloader.DownloadDailyAsync(etf.Symbol, from, ct);
+            var daily = await _downloader.DownloadDailyAsync(etf.Symbol, from, ct);
             var storedDays = await _db.EtfDailyPrices
                 .Where(p => p.EtfId == etf.Id && p.Date >= from)
                 .Select(p => p.Date)
                 .ToHashSetAsync(ct);
-            var newDays = (days ?? []).Where(r => r.Date >= from && !storedDays.Contains(r.Date)).ToList();
+            var newDays = (daily?.Days ?? []).Where(r => r.Date >= from && !storedDays.Contains(r.Date)).ToList();
             _db.EtfDailyPrices.AddRange(newDays.Select(r => new EtfDailyPrice { EtfId = etf.Id, Date = r.Date, Close = r.Close }));
+
+            var storedDividends = await _db.EtfDividends
+                .Where(d => d.EtfId == etf.Id && d.ExDate >= from)
+                .Select(d => d.ExDate)
+                .ToHashSetAsync(ct);
+            _db.EtfDividends.AddRange((daily?.Dividends ?? [])
+                .Where(d => d.ExDate >= from && !storedDividends.Contains(d.ExDate))
+                .Select(d => new EtfDividend { EtfId = etf.Id, ExDate = d.ExDate, AmountPerShare = d.AmountPerShare }));
 
             await _db.SaveChangesAsync(ct);
 
@@ -147,7 +159,7 @@ namespace PaperTrade.Api.Services.Prices
                 latestDay = newDays[^1].Date;
             return new PriceRefreshItemDto(etf.Symbol, newWeeks.Count, newDays.Count,
                 newWeeks.Count > 0 ? newWeeks[^1].Date : latestWeek, latestDay,
-                weeks == null || days == null ? "Download failed." : null);
+                weeks == null || daily == null ? "Download failed." : null);
         }
 
         private Task<Dictionary<int, DateOnly>> LatestDaysAsync(CancellationToken ct) =>

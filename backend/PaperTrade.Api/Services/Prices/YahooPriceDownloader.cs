@@ -24,10 +24,12 @@ namespace PaperTrade.Api.Services.Prices
             return result?.Rows.Select(r => new PricePointDto(r.Date, r.Close)).ToList();
         }
 
-        public async Task<IReadOnlyList<PricePointDto>?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default)
+        public async Task<DailyDownload?> DownloadDailyAsync(string symbol, DateOnly from, CancellationToken ct = default)
         {
             var result = await _downloader.DownloadDailyAsync(symbol, from, _time.GetUtcNow());
-            return result?.Rows.Select(r => new PricePointDto(r.Date, r.Close)).ToList();
+            return result == null ? null : new DailyDownload(
+                result.Rows.Select(r => new PricePointDto(r.Date, r.Close)).ToList(),
+                (result.Dividends ?? []).Select(d => new DividendPoint(d.ExDate, d.Amount)).ToList());
         }
     }
 }

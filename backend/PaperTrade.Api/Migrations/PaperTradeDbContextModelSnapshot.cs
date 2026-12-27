@@ -93,6 +93,27 @@ namespace PaperTrade.Api.Migrations
                     b.ToTable("papertrade_etf_daily_prices", (string)null);
                 });
 
+            modelBuilder.Entity("PaperTrade.Api.Models.EtfDividend", b =>
+                {
+                    b.Property<int>("EtfId")
+                        .HasColumnType("integer")
+                        .HasColumnName("etf_id");
+
+                    b.Property<DateOnly>("ExDate")
+                        .HasColumnType("date")
+                        .HasColumnName("ex_date");
+
+                    b.Property<decimal>("AmountPerShare")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("amount_per_share");
+
+                    b.HasKey("EtfId", "ExDate")
+                        .HasName("pk_papertrade_etf_dividends");
+
+                    b.ToTable("papertrade_etf_dividends", (string)null);
+                });
+
             modelBuilder.Entity("PaperTrade.Api.Models.EtfPrice", b =>
                 {
                     b.Property<int>("EtfId")
@@ -205,6 +226,44 @@ namespace PaperTrade.Api.Migrations
                         .HasDatabaseName("ix_papertrade_portfolios_user_id_kind");
 
                     b.ToTable("papertrade_portfolios", (string)null);
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.PortfolioDividend", b =>
+                {
+                    b.Property<int>("PortfolioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("portfolio_id");
+
+                    b.Property<int>("EtfId")
+                        .HasColumnType("integer")
+                        .HasColumnName("etf_id");
+
+                    b.Property<DateOnly>("ExDate")
+                        .HasColumnType("date")
+                        .HasColumnName("ex_date");
+
+                    b.Property<decimal>("AmountPerShare")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("amount_per_share");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.HasKey("PortfolioId", "EtfId", "ExDate")
+                        .HasName("pk_papertrade_portfolio_dividends");
+
+                    b.HasIndex("EtfId")
+                        .HasDatabaseName("ix_papertrade_portfolio_dividends_etf_id");
+
+                    b.ToTable("papertrade_portfolio_dividends", (string)null);
                 });
 
             modelBuilder.Entity("PaperTrade.Api.Models.Trade", b =>
@@ -330,6 +389,18 @@ namespace PaperTrade.Api.Migrations
                     b.Navigation("Etf");
                 });
 
+            modelBuilder.Entity("PaperTrade.Api.Models.EtfDividend", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
+                        .WithMany()
+                        .HasForeignKey("EtfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_etf_dividends_papertrade_etfs_etf_id");
+
+                    b.Navigation("Etf");
+                });
+
             modelBuilder.Entity("PaperTrade.Api.Models.EtfPrice", b =>
                 {
                     b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
@@ -373,6 +444,27 @@ namespace PaperTrade.Api.Migrations
                         .HasConstraintName("fk_papertrade_portfolios_papertrade_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PaperTrade.Api.Models.PortfolioDividend", b =>
+                {
+                    b.HasOne("PaperTrade.Api.Models.Etf", "Etf")
+                        .WithMany()
+                        .HasForeignKey("EtfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_portfolio_dividends_papertrade_etfs_etf_id");
+
+                    b.HasOne("PaperTrade.Api.Models.Portfolio", "Portfolio")
+                        .WithMany()
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_papertrade_portfolio_dividends_portfolios_portfolio_id");
+
+                    b.Navigation("Etf");
+
+                    b.Navigation("Portfolio");
                 });
 
             modelBuilder.Entity("PaperTrade.Api.Models.Trade", b =>

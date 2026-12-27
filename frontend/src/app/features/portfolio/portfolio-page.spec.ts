@@ -27,6 +27,9 @@ describe('PortfolioPage', () => {
       pageSize: 5,
       totalCount: 1,
     });
+    http.expectOne(`${base}/dividends`).flush([
+      { symbol: 'TEST1', name: 'Fake Equity Fund', exDate: '2020-01-03', quantity: 10, amountPerShare: 1.2345, total: 12.35 },
+    ]);
     await fixture.whenStable();
     return { fixture, http };
   }
@@ -38,6 +41,8 @@ describe('PortfolioPage', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Portfolio');
     expect(el.textContent).toContain('$10,099.00');
     expect(el.textContent).toContain('TEST1');
+    expect(el.textContent).toContain('Recent dividends');
+    expect(el.textContent).toContain('+$12.35');
   });
 
   it('opens the ETF browser from "Buy an ETF"', async () => {
@@ -73,5 +78,6 @@ describe('PortfolioPage', () => {
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No holdings yet.');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Recent dividends');
   });
 });
